@@ -27,18 +27,18 @@ def icon_image(active=True):
 
 
 def git_icon():
-    """A little git-branch mark for the GitHub button."""
-    from PIL import Image, ImageDraw
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, 31, 31], radius=8, fill=(255, 255, 255, 255))
-    d.line([(11, 10), (11, 22)], fill=(28, 25, 23, 255), width=2)
-    d.line([(11, 16), (21, 16)], fill=(28, 25, 23, 255), width=2)
-    d.line([(21, 16), (21, 11)], fill=(28, 25, 23, 255), width=2)
-    for cx, cy in ((11, 9), (11, 23), (21, 10)):
-        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3],
-                  outline=(28, 25, 23, 255), width=2, fill=(255, 255, 255, 255))
-    return img
+    """The GitHub cat mark for the settings-window kudos button."""
+    from PIL import Image
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, "showcase", "github-mark.png"),
+              os.path.join(here, "github-mark.png")):
+        if os.path.exists(p):
+            img = Image.open(p).convert("RGBA").resize((32, 32), Image.LANCZOS)
+            bg = Image.new("RGBA", (32, 32), (255, 255, 255, 255))
+            bg.paste(img, (0, 0), img)
+            return bg
+    return Image.new("RGBA", (32, 32), (0, 0, 0, 0))
 
 
 class Tray:

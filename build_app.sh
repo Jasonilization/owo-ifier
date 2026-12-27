@@ -1,0 +1,71 @@
+#!/bin/bash
+# Builds owo-ifier.app — a real double-clickable macOS menu bar app.
+# The bundle carries the source; a venv in ~/Library/Application Support
+# is bootstrapped on first launch (same zero-install story as run.command).
+# NOTE: unsigned — one-time Gatekeeper pass, see README §2.
+set -e
+cd "$(dirname "$0")"
+
+APP="owo-ifier.app"
+rm -rf "$APP" owo-ifier-macos.zip
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
+
+# ---- icon (icns from showcase/icon.png)
+python3 - <<'EOF'
+from PIL import Image
+import os
+img = Image.open("showcase/icon.png")
+os.makedirs("icon.iconset", exist_ok=True)
+for s in (16, 32, 64, 128, 256, 512):
+    img.resize((s, s), Image.LANCZOS).save(f"icon.iconset/icon_{s}x{s}.png")
+    img.resize((s * 2, s * 2), Image.LANCZOS).save(f"icon.iconset/icon_{s}x{s}@2x.png")
+EOF
+iconutil -c icns icon.iconset -o "$APP/Contents/Resources/owo.icns"
+rm -rf icon.iconset
+
+# ---- app source
+cp owoifier.py owo_tray.py requirements.txt showcase/icon.png showcase/github-mark.png "$APP/Contents/Resources/app/"
+
+# ---- Info.plist (LSUIElement: menu bar only, no Dock icon)
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>owo-ifier</string>
+    <key>CFBundleDisplayName</key><string>owo-ifier</string>
+    <key>CFBundleIdentifier</key><string>com.jasonilization.owo-ifier</string>
+    <key>CFBundleVersion</key><string>1.0.0</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleExecutable</key><string>owo-ifier</string>
+    <key>CFBundleIconFile</key><string>owo</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>LSMinimumSystemVersion</key><string>12.0</string>
+</dict>
+</plist>
+PLIST
+
+# ---- launcher script (bootstrap venv on first run)
+cat > "$APP/Contents/MacOS/owo-ifier" <<'SCRIPT'
+#!/bin/bash
+RES="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
+VENV="$HOME/Library/Application Support/owo-ifier/venv"
+PY="$VENV/bin/python"
+
+if [ ! -x "$PY" ]; then
+    mkdir -p "$(dirname "$VENV")"
+    if ! /usr/bin/python3 -m venv "$VENV" 2>/dev/null; then
+        /usr/bin/osascript -e 'display alert "owo-ifier" message "python3 was not found." informative text "Install the Xcode command line tools (free, one command):  xcode-select --install   — then open owo-ifier again."' 2>/dev/null
+        exit 1
+    fi
+fi
+"$PY" -m pip install -q --disable-pip-version-check -r "$RES/requirements.txt" 2>/dev/null
+exec "$PY" "$RES/owo_tray.py"
+SCRIPT
+chmod +x "$APP/Contents/MacOS/owo-ifier"
+
+plutil -lint "$APP/Contents/Info.plist"
+zip -rq owo-ifier-macos.zip "$APP"
+echo "built: $APP  +  owo-ifier-macos.zip ($(du -kh owo-ifier-macos.zip | cut -f1))"

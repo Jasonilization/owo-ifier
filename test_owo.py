@@ -9,9 +9,13 @@ Simulates the two things a live rewrite depends on:
 Feeds keystrokes through OwOifier.on_press and asserts what ends up on screen.
 """
 
+import sys
 import time
 
 from owoifier import KAOMOJI, OwOifier
+
+if hasattr(sys.stdout, "reconfigure"):     # windows consoles are cp1252
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 class FakeKey:

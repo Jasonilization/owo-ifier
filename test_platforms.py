@@ -7,6 +7,9 @@ import types
 
 from owoifier import OwOifier
 
+if hasattr(sys.stdout, "reconfigure"):     # windows consoles are cp1252
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 
 def with_platform(name):
     """Patch sys.platform for the duration of the test."""

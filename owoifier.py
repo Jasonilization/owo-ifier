@@ -531,6 +531,8 @@ class OwOifier:
 # ---------------------------------------------------------------- cli
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(
         description="owo-ify your typing, system-wide (Mac/Windows/Linux X11).")
     p.add_argument("--demo", metavar="TEXT", help="uwuify TEXT and exit (no permissions needed)")

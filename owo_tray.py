@@ -280,6 +280,8 @@ class Tray:
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     eng = OwOifier()
     try:
         tray = Tray(eng)

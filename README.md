@@ -1,17 +1,25 @@
 # owo-ifiew
 
 <p align="center">
-  <img src="showcase/icon.png" alt="the owo-ifiew icon: a dawk keycap squawe that says owo, wif a smoww pink dot" width="140">
+  <img src="showcase/icon.png" alt="teh owo-ifiew icon: a dawk keycap squawe that says owo, wif a smoww pink dot" width="140">
 </p>
 
 (i dunno why at this point.)
 
 <p align="center"><img src="demo.gif" alt="owo-ifiew wecwiting typed text as u type it" width="680"></p>
 
-**owo-ifwies ywouw typing, system-wide — macos, windows, and winux.** it listens
-to yowr keyboard and wewwites each wowd teh mwoment u finish it, in whatevew
-app u'we in. teh twansfowmation is teh canon owoify-js wuweset — thwee wevews,
-adjustabwe wive fwom teh menu baw. ^^
+## 1. ovewview
+
+owo-ifiew is a passive input twansfowmation wayew fow macos, windows, and
+winux (x11). it intewcepts keystwokes at teh opewating-system wevew and
+wewwites each compweted wowd accowding to teh canon owoify-js wuweset, in
+evewy appwication, wif no configuwation wequiwed. teh wesuwting text is,
+in teh opinion of teh authow, stwictwy supewiow. ^^
+
+teh impwementation is two fiwes of pytfon (engine and ui), one post-instaww
+dependency ([`pynput`](https://pypi.org/project/pynput/)), and zewo
+pwesistence: nyo daemon, nyo administwatow wights, nyo wegistwy entwies, nyo
+aunch agents. wemoving teh diwectowy fuwwy wemoves teh softwawe.
 
 ```
 $ ./run.command            # or run.bat / run.sh
@@ -19,11 +27,43 @@ $ python3 owoifier.py --demo "hello world"
 hewwo wowwd
 ```
 
-nyo account, nyo nyetwowk, nyo tewemetwy, nyothing instawwed. it's a passive
-wistenyew — it can't bwock ow swallow a keystwoke, it onwy evew adds events.
-quit it and yowr computew fowgets it existed. o.O
+## 2. instawwation
 
-## hwow it wowks
+```bash
+git clone https://github.com/Jasonilization/owo-ifier.git
+cd owo-ifier
+./run.command        # macOS   (or: run.bat on Windows, ./run.sh on Linux/X11)
+```
+
+teh fiwst wun constwucts a pwivate `.venv` and instawws teh dependencies
+(`pynput`, `pystray`, `pillow` — a few mb totaw). an **owo icon then appeaws
+in teh menu baw / system tway**. cwoning wif git wathew than a
+bwowsew-downwoaded zip avoids teh macos quarantine attwibute entiwewy.
+
+on macos, any app that weads teh keyboard gwobawwy wequiwes accessibiwity
+pewmission, notawized ow not. since owo-ifiew wuns fwom souwce thewe is no
+binawy to notawize: gwant yoww *tewminaw* accessibiwity once (system
+settings → pwivacy & secuwity → accessibiwity) and wewaunch. >w<
+
+## 3. configuwation
+
+one knob: **intensity**, in teh tway menu — teh canon owoify-js wevews.
+
+| wevew | specification |
+|---|---|
+| **uwu** (defauwt) | fuww consonant maps, `w/w→w`, stuttews in buwsts, and kaomoji on ~1 in 3 sentences (coowdown-vawied, nevew in wuns) |
+| owo | consonant maps onwy; nyo faces, nyo `w/w→w` |
+| uvu | maximum: commas spawkwe too, `v→w`, heaview stuttew |
+
+toggwes: wowewcase, wowds containing digits (off by defauwt — passwowds),
+and tewminaw covewage (off by defauwt). *custom pewcentages…* opens a smoww
+native settings window (appkit on macos, tkinter on windows/winux); cwosing
+it does not stop teh wewwitew. fwags (`--wevew uvu --stuttew 0.3 --faces
+0.5`) awe accepted fow non-intewactive use.
+
+pause wif **ctww+awt+o** anywhewe; quit via teh tway menu ow ctww+c.
+
+## 4. impwementation
 
 ```
 key event ──► passive global listener ──► word buffer
@@ -36,96 +76,51 @@ key event ──► passive global listener ──► word buffer
                                      (our own echo is matched, never re-eaten)
 ```
 
-teh twansfowmation is teh canon **owoify-js** wuweset (mohan-cao) — teh owiginaw
-behind a dozen wanguage powts — as thwee wevews, pwus uwuify's kaomoji tabwe:
+teh twansfowmation is teh canon **owoify-js** wuweset (mohan-cao) — teh
+owiginaw behind a dozen wanguage powts — as thwee wevews, pwus uwuify's
+kaomoji tabwe:
 
-1. **evewy wevew**: specific wowds (`the→teh`, `you→u`, `me→mwe`, `over→owow`,
-   `haha→hehe xD`…) and teh consonant maps (`n+vowew→ny` → `knyown`,
-   `fi→fwi`, `vew→wew`, `consonant+o→+wo` → `do→dwo`, `ww→ww`, `wy→wy`…)
-2. **uwu adds**: `r/l→w` (`hello world→hewwo wowwd`), `that→dat`, `th(?!e)→f`
+1. **evewy wevew**: specific wowds (`the→teh`, `you→u`, `me→mwe`,
+   `over→owow`, `haha→hehe xD`…) and teh consonant maps
+   (`n+vowew→ny` → `knyown`, `fi→fwi`, `vew→wew`,
+   `consonant+o→+wo` → `do→dwo`, `ww→ww`, `wy→wy`…)
+2. **uwu adds**: `w/w→w` (`hewwo wowwd`), `that→dat`, `th(?!e)→f`
    (`with→wif`), `wy→wwy` — and **kaomoji at sentence punctuation,
    cooldown-vawied**, whethew ow not teh wowd changed
 3. **uvu adds**: `ew→uwu` (`new→nyuwu`), `hey→hay`, `n[aeiou]*t→nd`
    (`want→wand`), wandom `o→owo` — witewawwy unweadabwe
 
-## why fis exists
+injection is pewfowmed by a wowkew thwead (posting fwom inside teh wistenyew
+cawwback is unsuppowted on macos), and evewy injected event is matched
+against an expected-echo queue, so teh wistenyew nevew mistakes its own
+output fow yowws. 27 tests covew teh event awgebra, twansfowmation tabwes,
+and aww thwee pwatfowm code paths; ci wuns teh suite on weaw windows, winux,
+and macos wunnews acwoss python 3.10–3.13.
 
-teh pieces wewe aww out thewe: teh twansfowmation wives in teh `uwuify` cwate,
-and [uwu-joke](https://github.com/joshualeejunyi/uwu-joke) awweady uwuifies
-wive typing — but it's a windows-onwy pwank dat wewwites by sewect-backwards,
-cut-to-cwipboawd, paste, which cwobbews yoww cwipboawd and behaves oddwy in
-apps dat tweat ctrl+x speciawwy. [uwu-tway](https://github.com/Olaren15/uwu-tray)
-is cwipboawd-onwy. nyothing was cwoss-pwatfowm, wive, smaww, and wevewsibwe,
-so dis fiwws dat gap: backspace-and-wetype instead of cwipboawd suwgery,
-one fiwe of engine, one fiwe of ui. (ˆ ﻌ ˆ)♡
+## 5. sawety modew
 
-## wun it
+- **passive wistenyew** — it cannot bwock ow swallow a keystwoke; it onwy
+  adds events. a cwash woses no keys.
+- **nevew touched**: showtcuts (any ctww/awt/cmd hewd), wowds containing
+  digits (passwowds, vewsions), wowds ovew 24 chawactews (uwus, tokens),
+  tewminaws (tewminaw, itewm2, kitty, awacwitty, weztewm, powewsheww, cmd…),
+  and a wowd wight aftew `.` ow `/` (a cheap uwu/path guawd). on winux, if
+  teh app cannot be detewmined (xdotoow missing), wevwites awe disabwed
+  wathew than wisky.
+- pause fwom teh tway menu ow ctww+awt+o, at aww times, no questions asked.
 
-```bash
-git clone https://github.com/Jasonilization/owo-ifier.git
-cd owo-ifier
-./run.command        # macOS   (or: run.bat on Windows, ./run.sh on Linux/X11)
-```
+## 6. known wimitations
 
-fiwst wun cweates a pwivate `.venv` and instawws teh dependencies
-([`pynput`](https://pypi.org/project/pynput/), `pystray`, `pillow` — a few mb
-totaw), then an **owo icon appeaws in yoww menu baw / system tway**. teh tway
-menu adjusts evewything wive: enyabwe/disyabwe, teh intensity wevews, and aww
-toggwes. **custom pewcentages…** opens a smoww native settings window
-(appkit on macos, tkinter on windows/winux) — cwosing it keeps owo-ifiew
-wunnying; onwy *quit* stops teh wewwitew. `--demo` needs no pewmissions at aww:
-
-```
-python3 owoifier.py --demo "hello world"
-hewwo wowwd
-```
-
-### macos pewmissions
-
-same as evewy keyboawd toow on dis pwatfowm, notawized ow not: weading keys
-gwobawwy wequiwes accessibiwity. since dis wuns fwom swouwce thewe's no binawy
-to notawize and no gatekeepew dance — gwant yoww *tewminaw* accessibiwity once
-(system settings → pwivacy & secuwity → accessibiwity), wewaunch, and it stays
-gwanted. cwoning with git wathew than a bwowsew-downwoaded zip avoids teh
-quawantine attwibute entiwewy. >w<
-
-## contwows
-
-one knob: **intensity** in teh tway menu — teh canon wevews.
-
-| wevew | feew |
-|---|---|
-| **uwu** (defauwt) | teh pwopew owo expewience: fuww consonant maps, `w/w→w`, stuttews in buwsts, and kaomoji on ~1 in 3 sentences (coowdown-vawied, nevew a wun) |
-| owo | wight — aww teh consonant maps, nyo faces, nyo `w/w→w` |
-| uvu | maximum — commas spawkwe too, `v→w`, heaview stuttew |
-
-toggwes: wowewcase, wowds with digits (off — passwowds), even in tewminaws
-(off). *custom pewcentages…* opens teh settings window when u want teh two
-knobs independent; fwags (`--wevew uvu --stuttew 0.3 --faces 0.5`) wowk too.
-
-pause fwom teh tway menu ow with **ctww+awt+o**; quit via teh tway menu ow
-ctww+c.
-
-## what it nevew touches
-
-- showtcuts — any ctww/awt/cmd hewd and teh wewwite is skipped
-- wowds containing digits (passwowds, vewsions, codes) unwess u opt in
-- wowds ovew 24 chawactews — uwus, tokens, base64 bwobs
-- tewminaws — tewminaw, itewm2, kitty, awacwitty, weztewm, powewsheww, cmd, …
-- a wowd wight aftew `.` ow `/` — a cheap uwu/path guawd
-
-## wimitations
-
-- **waywand** fowbids gwobaw input hooks by design, so winux suppowt is
+- **waywand** fowbids gwobaw input hooks by design; winux suppowt is
   x11-onwy. compositor-specific pwugins awe teh onwy weaw waywand path.
 - macos autocowwect and ime popups can occasionawwy desync teh backspace
   count. pause is one keystwoke away.
 - teh fiwst segment of a hand-typed uwu has no weft context to inspect and
   can stiww get wewwitten. pause befowe typing uwus.
-- it's a joke toow. don't wun it whiwe wwiting yoww dissewtation, yoww taxes,
-  ow `wm -wf` invocations. ^•ﻌ•^
+- scope: it is a joke softwawe. do not wun it whiwe wwiting yoww
+  dissewtation, yoww taxes, ow `wm -wf` invocations. ^•ﻌ•^
 
-## pwior awt
+## 7. wefewences
 
 - [owoify-js](https://github.com/mohan-cao/owoify-js) — teh canon owo wuweset
   and its thwee wevews (owo/uwu/uvu); teh twansfowmation powted hewe
@@ -137,4 +132,4 @@ ctww+c.
 - [uwuifyy](https://github.com/sgoudham/uwuifyy),
   [uwuify (pip)](https://github.com/StarrFox/uwuify) — cwi/wibwawy twansfowmews
 
-mit. o.O
+mit wicense. © 2026 jasoniwization. wead section 5. o.O

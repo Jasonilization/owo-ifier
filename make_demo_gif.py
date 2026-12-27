@@ -94,14 +94,16 @@ def render():
         d.line([(20, 64), (W - 20, 64)], fill=(60, 62, 70), width=1)
         # draw the sentence; kaomoji faces in pink
         x, y = 24, 92
-        caret = "_"
         for ch in text:
             face = ch in "(UwO3~^ω" or ch == "ﻌ"
             d.text((x, y), ch, font=font, fill=PINK if face else FG)
             x += d.textlength(ch, font=font)
-        d.text((x + 2, y), caret, font=font, fill=FADE)
-        d.text((24, H - 36), "no account, no network, no telemetry — just owo",
+        if hold:
+            d.text((x + 2, y), "_", font=font, fill=FADE)
+        d.text((24, H - 40), "fig. 1 — wive input twansfowmation, uwu wevew",
                font=small, fill=FADE)
+        d.text((24, H - 20), "obsewved behaviouw: each wowd is wewwitten upon "
+                             "compwetion; kaomoji pwace for c-cwawity", font=small, fill=FADE)
         out.append(img)
     return out
 

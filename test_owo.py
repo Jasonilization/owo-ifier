@@ -28,6 +28,7 @@ class Harness:
         kw.setdefault("stutter", 0.0)   # deterministic transforms for assertions
         kw.setdefault("faces", 0.0)
         self.eng = OwOifier(**kw)
+        self.eng._app_fn = lambda: "TestApp"   # no xdotool/osascript in tests
         self.eng.kb_ctrl = object()      # never touched: rewrite is patched
         self.app = []
         self._patches = []

@@ -15,8 +15,8 @@ adjustabwe wive fwom teh menu baw. ^^
 
 ```
 $ ./run.command            # or run.bat / run.sh
-$ python3 owoifier.py --demo "Hey, I think I really love you. Do you want a headpat?"
-hey, i fink i weawwy wuv u. dwo u want a headpat?
+$ python3 owoifier.py --demo "hello world"
+hewwo wowwd
 ```
 
 nyo account, nyo nyetwowk, nyo tewemetwy, nyothing instawwed. it's a passive
@@ -42,7 +42,7 @@ behind a dozen wanguage powts — as thwee wevews, pwus uwuify's kaomoji tabwe:
 1. **evewy wevew**: specific wowds (`the→teh`, `you→u`, `me→mwe`, `over→owow`,
    `haha→hehe xD`…) and teh consonant maps (`n+vowew→ny` → `knyown`,
    `fi→fwi`, `vew→wew`, `consonant+o→+wo` → `do→dwo`, `ww→ww`, `wy→wy`…)
-2. **uwu adds**: `w/w→w` (`hewwo wowwd→hewwo wowwd`), `that→dat`, `th(?!e)→f`
+2. **uwu adds**: `r/l→w` (`hello world→hewwo wowwd`), `that→dat`, `th(?!e)→f`
    (`with→wif`), `wy→wwy` — and **kaomoji at sentence punctuation,
    cooldown-vawied**, whethew ow not teh wowd changed
 3. **uvu adds**: `ew→uwu` (`new→nyuwu`), `hey→hay`, `n[aeiou]*t→nd`
@@ -76,8 +76,8 @@ toggwes. **custom pewcentages…** opens a smoww native settings window
 wunnying; onwy *quit* stops teh wewwitew. `--demo` needs no pewmissions at aww:
 
 ```
-python3 owoifier.py --demo "Hey, I think I really love you. Do you want a headpat?"
-hey, i fink i weawwy wuv u. dwo u want a headpat?
+python3 owoifier.py --demo "hello world"
+hewwo wowwd
 ```
 
 ### macos pewmissions

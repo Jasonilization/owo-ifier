@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install pynput pystray pillow
-      - run: python -m py_compile owoifier.py owo_tray.py test_owo.py test_platforms.py make_demo_gif.py
+      - run: python -m py_compile owoifier.py owo_tray.py test_owo.py test_platforms.py
       - run: python test_owo.py
       - run: python test_platforms.py
       - run: python owoifier.py --demo "hello world"

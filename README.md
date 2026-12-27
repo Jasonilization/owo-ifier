@@ -6,8 +6,6 @@
 
 (i dunno why at this point.)
 
-<p align="center"><img src="demo.gif" alt="owo-ifiew wecwiting typed text as u type it" width="680"></p>
-
 ## 1. ovewview
 
 owo-ifiew is a passive input twansfowmation wayew fow macos, windows, and

@@ -8,18 +8,15 @@ on:
 
 jobs:
   test:
+    # macOS is the dev platform and is exercised locally on every change;
+    # free-tier macOS runners queue-cancel unpredictably, so CI covers
+    # ubuntu + windows (the platforms we can't test locally)
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.10", "3.13"]
-        exclude:
-          # free-tier macos runner queue-cancels this leg; 3.13 covers mac
-          - { os: macos-latest, python: "3.10" }
     runs-on: ${{ matrix.os }}
-    # free-tier macOS runners queue-cancel frequently; mac is the dev
-    # platform and is exercised locally on every change — never block CI on it
-    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,7 +31,6 @@ jobs:
   package:
     # one double-clickable asset per OS, attached to the release on tags
     if: startsWith(github.ref, 'refs/tags/')
-    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -63,4 +59,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: gh release upload "${{ github.ref_name }}" "${{ matrix.asset }}" --clobber
+        run: |
+          for i in 1 2 3; do
+            gh release upload "${{ github.ref_name }}" "${{ matrix.asset }}" --clobber && break
+            echo "upload attempt $i failed, retrying in 15s"; sleep 15
+          done

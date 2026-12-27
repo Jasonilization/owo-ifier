@@ -1,7 +1,7 @@
 # owo-ifiew
 
 <p align="center">
-  <img src="showcase/icon.png" alt="teh owo-ifiew icon: a dawk keycap squawe that says owo, wif a smoww pink dot" width="140">
+  <img src="showcase/icon.png" alt="teh owo-ifiew icon: a dawk keycap squawe that says owo" width="140">
 </p>
 
 (i dunno why at this point.)

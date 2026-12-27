@@ -5,8 +5,8 @@
     <key>CFBundleName</key><string>owo-ifier</string>
     <key>CFBundleDisplayName</key><string>owo-ifier</string>
     <key>CFBundleIdentifier</key><string>com.jasonilization.owo-ifier</string>
-    <key>CFBundleVersion</key><string>1.0.0</string>
-    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1.0.1</string>
+    <key>CFBundleShortVersionString</key><string>1.0.1</string>
     <key>CFBundleExecutable</key><string>owo-ifier</string>
     <key>CFBundleIconFile</key><string>owo</string>
     <key>CFBundlePackageType</key><string>APPL</string>

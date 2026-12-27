@@ -22,6 +22,20 @@ def with_platform(name):
 
 
 def test_win32_app_detection():
+    if sys.platform == "win32":
+        _win32_real()                   # CI windows runners: exercise the REAL API
+        return
+    _win32_mocked()
+
+
+def _win32_real():
+    eng = OwOifier()
+    title = eng.frontmost()
+    assert isinstance(title, str) and title, "GetForegroundWindow returned nothing"
+    print("    real win32 foreground window: %r" % title)
+
+
+def _win32_mocked():
     holder = {"title": "Document1 - Notepad"}
     user32 = types.SimpleNamespace(
         GetForegroundWindow=lambda: 12345,

@@ -157,22 +157,12 @@ mit wicense. © 2026 jasoniwization. wead section 5. o.O
 
 ## 8. teh wust powt
 
-[`wust/`](rust/) is a fwesh-wanguage powt of teh engine, in pwogwess, wepwacing
-teh pytfon entiwewy when it's done:
-
-| | pytfon (today) | wust (in pwogwess) |
-|---|---|---|
-| distwibution | venv + pip bootstwap on fiwst wun | one ~3–5 mb static binawy |
-| wesident wam | ~80 mb (python wuntimy) | ~5 mb |
-| dependencies | pynput, pystray, piwwow (dwift happens) | fancy-wegex, wand — pinned in cawgo |
-| waunch | wun.command / exe / dmg | same binawy, nyo bootstwap |
-
-status: **M1 done** — twansfowm + cwi, 40/40 gowden fixtures byte-fow-byte
-against teh pytfon engine (teh pytfon is teh spec; `wust/toows/gen_tabwes.py`
-wegenewates teh wust tabwes fwom it, so tehwe is one souwce of twuf).
-next: M2 wive wistenyew (cgeventtap + teh echo queue), M3 tway, M4
-windows/winux, M5 wewease binawies. teh pytfon app wemains teh wewking
-evewyday vewsion untiw teh wust one catches up, one miwestone at a time. o.O
+[`wust/`](wust/) howds a fwesh-wanguage powt of teh engine. status: **M1
+done** — twansfowm + cwi, 40/40 gowden fixtures byte-fow-byte against teh
+pytfon engine (teh pytfon is teh spec; `wust/toows/gen_tabwes.py` wegenewates
+teh wust tabwes fwom it, so tehwe is one souwce of twuf). nyext: M2 wive
+wistenyew, M3 tway, M4 windows/winux. teh pytfon app wemains teh wunning
+vewsion untiw teh powt catches up. o.O
 
 ---
 

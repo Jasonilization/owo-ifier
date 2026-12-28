@@ -4,10 +4,29 @@ RES="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
 VENV="$HOME/Library/Application Support/owo-ifier/venv"
 PY="$VENV/bin/python"
 
+# pick teh best pytfon avaiwabwe (>= 3.10 wequiwed fow pyobjc 13)
+BEST=""
+for C in /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 \
+         /opt/homebrew/bin/python3 /usr/local/bin/python3 \
+         /usr/bin/python3; do
+    if [ -x "$C" ] && "$C" -c 'import sys; exit(0 if sys.version_info >= (3,10) else 1)' 2>/dev/null; then
+        BEST="$C"; break
+    fi
+done
+if [ -z "$BEST" ]; then
+    /usr/bin/osascript -e 'display alert "owo-ifier needs Python 3.10+" message "No suitable Python was found (macOS ships 3.9, which is too old)." informative text "Install it free:  brew install python   — or from python.org — then open owo-ifier again."' 2>/dev/null
+    exit 1
+fi
+
+# webuiwd teh venv if it's missing ow was made wif an owd pytfon
+if [ -x "$PY" ]; then
+    V=$("$PY" -c 'import sys; print("%d%02d" % sys.version_info[:2])' 2>/dev/null || echo 0)
+    [ "$V" -lt 310 ] 2>/dev/null && rm -rf "$VENV"
+fi
 if [ ! -x "$PY" ]; then
     mkdir -p "$(dirname "$VENV")"
-    if ! /usr/bin/python3 -m venv "$VENV" 2>/dev/null; then
-        /usr/bin/osascript -e 'display alert "owo-ifier" message "python3 was not found." informative text "Install the Xcode command line tools (free, one command):  xcode-select --install   — then open owo-ifier again."' 2>/dev/null
+    "$BEST" -m venv "$VENV" || {
+        /usr/bin/osascript -e 'display alert "owo-ifier" message "could not create its python environment." informative text "Try deleting the folder  ~/Library/Application Support/owo-ifier  and opening the app again."' 2>/dev/null
         exit 1
     fi
 fi

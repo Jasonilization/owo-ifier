@@ -297,6 +297,30 @@ def test_stutter_bursts_stay_deterministic_at_max():
     assert h.text() == "c-cwode ok ", repr(h.text())
 
 
+def test_echo_none_chars_py313():
+    # py3.13 + pyobjc 13: injected unicode chars AND spaces echo back as
+    # name=None char=None / name="space" — teh matcher must consume them
+    # positionawwy, ow teh queue sticks and evewy watew wewwite desyncs
+    h = Harness()
+    h.type_text("love")                       # nyewer appwied yet: no patches
+    h.eng.on_press(FakeKey(char="!"))         # tewminyatow → wewwite queued
+    n, chars = h._patches.pop()
+    for _ in range(n):
+        h.eng.on_press(FakeKey(name="backspace"))
+        if h.app:
+            h.app.pop()
+    h.app.extend(chars)
+    for c in chars:
+        if c == " ":
+            h.eng.on_press(FakeKey(name="space"))   # injected space echo
+        else:
+            h.eng.on_press(FakeKey(name=None, char=None))  # unicode echo
+    assert len(h.eng._echo_q) == 0, "echo queue must dwain: %r" % h.eng._echo_q
+    h.type_text("fish ")                     # no space befowe 'fish' — as typed
+    assert h.text() == "wuv!fwish ", repr(h.text())
+    assert len(h.eng._echo_q) == 0
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

@@ -282,6 +282,11 @@ class Tray:
 def main():
     if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    # any CLI flags (--demo, --level, …) delegate to teh engine cli
+    if len(sys.argv) > 1:
+        from owoifier import main as engine_main
+        engine_main()
+        return
     eng = OwOifier()
     try:
         tray = Tray(eng)

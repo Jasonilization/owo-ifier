@@ -1,0 +1,242 @@
+[
+ {
+  "input": "hello world",
+  "level": "owo",
+  "lower": true,
+  "output": "hewwo world"
+ },
+ {
+  "input": "the quick brown fox jumps over the lazy dog",
+  "level": "owo",
+  "lower": true,
+  "output": "teh quick bwown fwox jumps owor teh lazy dwog"
+ },
+ {
+  "input": "when will you remember me",
+  "level": "owo",
+  "lower": true,
+  "output": "wen wiww u rember mwe"
+ },
+ {
+  "input": "stupid what the fuck",
+  "level": "owo",
+  "lower": true,
+  "output": "baka nyanyi teh fwuc"
+ },
+ {
+  "input": "only apple brook handle fish",
+  "level": "owo",
+  "lower": true,
+  "output": "onwy appwal bwook handwal fwish"
+ },
+ {
+  "input": "angry that with",
+  "level": "owo",
+  "lower": true,
+  "output": "angwy that with"
+ },
+ {
+  "input": "i love memes",
+  "level": "owo",
+  "lower": true,
+  "output": "i luv mwemes"
+ },
+ {
+  "input": "it's time",
+  "level": "owo",
+  "lower": true,
+  "output": "it's tim"
+ },
+ {
+  "input": "haha great",
+  "level": "owo",
+  "lower": true,
+  "output": "hehe xD gwate"
+ },
+ {
+  "input": "read worse feel dead",
+  "level": "owo",
+  "lower": true,
+  "output": "wead wose feww ded"
+ },
+ {
+  "input": "fish over old oil",
+  "level": "owo",
+  "lower": true,
+  "output": "fwish owor owld owl"
+ },
+ {
+  "input": "continuity power",
+  "level": "owo",
+  "lower": true,
+  "output": "cwontinyuity pwower"
+ },
+ {
+  "input": "NYAN cat",
+  "level": "owo",
+  "lower": true,
+  "output": "nyan cat"
+ },
+ {
+  "input": "hello world",
+  "level": "uwu",
+  "lower": true,
+  "output": "hewwo wowwd"
+ },
+ {
+  "input": "the quick brown fox jumps over the lazy dog",
+  "level": "uwu",
+  "lower": true,
+  "output": "teh quick bwown fwox jumps owow teh wazy dwog"
+ },
+ {
+  "input": "when will you remember me",
+  "level": "uwu",
+  "lower": true,
+  "output": "wen wiww u wembew mwe"
+ },
+ {
+  "input": "stupid what the fuck",
+  "level": "uwu",
+  "lower": true,
+  "output": "baka nyanyi teh fwuc"
+ },
+ {
+  "input": "only apple brook handle fish",
+  "level": "uwu",
+  "lower": true,
+  "output": "onwy appwaw bwook handwaw fwish"
+ },
+ {
+  "input": "angry that with",
+  "level": "uwu",
+  "lower": true,
+  "output": "angwy dat wif"
+ },
+ {
+  "input": "i love memes",
+  "level": "uwu",
+  "lower": true,
+  "output": "i wuv mwemes"
+ },
+ {
+  "input": "it's time",
+  "level": "uwu",
+  "lower": true,
+  "output": "it's tim"
+ },
+ {
+  "input": "haha great",
+  "level": "uwu",
+  "lower": true,
+  "output": "hehe xD gwate"
+ },
+ {
+  "input": "read worse feel dead",
+  "level": "uwu",
+  "lower": true,
+  "output": "wead wose feww ded"
+ },
+ {
+  "input": "fish over old oil",
+  "level": "uwu",
+  "lower": true,
+  "output": "fwish owow owwd oww"
+ },
+ {
+  "input": "continuity power",
+  "level": "uwu",
+  "lower": true,
+  "output": "cwontinyuity pwowew"
+ },
+ {
+  "input": "NYAN cat",
+  "level": "uwu",
+  "lower": true,
+  "output": "nyan cat"
+ },
+ {
+  "input": "HELLO WORLD",
+  "level": "uwu",
+  "lower": false,
+  "output": "HEwwO WOwwD"
+ },
+ {
+  "input": "want",
+  "level": "uvu",
+  "lower": true,
+  "output": "wand"
+ },
+ {
+  "input": "new",
+  "level": "uvu",
+  "lower": true,
+  "output": "nyuwu"
+ },
+ {
+  "input": "hey",
+  "level": "uvu",
+  "lower": true,
+  "output": "hay"
+ },
+ {
+  "input": "that",
+  "level": "uvu",
+  "lower": true,
+  "output": "dat"
+ },
+ {
+  "input": "with",
+  "level": "uvu",
+  "lower": true,
+  "output": "wif"
+ },
+ {
+  "input": "angry",
+  "level": "uvu",
+  "lower": true,
+  "output": "angwy"
+ },
+ {
+  "input": "handle",
+  "level": "uvu",
+  "lower": true,
+  "output": "handwaw"
+ },
+ {
+  "input": "apple",
+  "level": "uvu",
+  "lower": true,
+  "output": "appwaw"
+ },
+ {
+  "input": "remember",
+  "level": "uvu",
+  "lower": true,
+  "output": "wembuwu"
+ },
+ {
+  "input": "stupid",
+  "level": "uvu",
+  "lower": true,
+  "output": "baka"
+ },
+ {
+  "input": "the",
+  "level": "uvu",
+  "lower": true,
+  "output": "teh"
+ },
+ {
+  "input": "feel",
+  "level": "uvu",
+  "lower": true,
+  "output": "fuwuw"
+ },
+ {
+  "input": "that new hey want",
+  "level": "uvu",
+  "lower": true,
+  "output": "dat nyuwu hay wand"
+ }
+]

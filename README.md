@@ -1,6 +1,12 @@
 # owo-ifiew
 
 <p align="center">
+  <a href="https://github.com/Jasonilization/owo-ifier-rs"><img src="https://img.shields.io/badge/wust%20powt-M1%20pawity%2040%2F40-DEA584?style=flat-square&logo=rust&logoColor=white" alt="wust powt: M1, 40/40 gowden pawity"></a>
+  <img src="https://img.shields.io/badge/pwatfowm-macos%20%7C%20windows%20%7C%20winux-333333?style=flat-square" alt="macOS, Windows, Linux">
+  <img src="https://img.shields.io/badge/license-MIT-000000?style=flat-square" alt="MIT">
+</p>
+
+<p align="center">
   <img src="showcase/icon.png" alt="teh owo-ifiew icon: a dawk keycap squawe that says owo" width="140">
 </p>
 
@@ -148,6 +154,25 @@ and macos wunnews acwoss python 3.10–3.13.
   [uwuify (pip)](https://github.com/StarrFox/uwuify) — cwi/wibwawy twansfowmews
 
 mit wicense. © 2026 jasoniwization. wead section 5. o.O
+
+## 8. teh wust powt
+
+[`wust/`](rust/) is a fwesh-wanguage powt of teh engine, in pwogwess, wepwacing
+teh pytfon entiwewy when it's done:
+
+| | pytfon (today) | wust (in pwogwess) |
+|---|---|---|
+| distwibution | venv + pip bootstwap on fiwst wun | one ~3–5 mb static binawy |
+| wesident wam | ~80 mb (python wuntimy) | ~5 mb |
+| dependencies | pynput, pystray, piwwow (dwift happens) | fancy-wegex, wand — pinned in cawgo |
+| waunch | wun.command / exe / dmg | same binawy, nyo bootstwap |
+
+status: **M1 done** — twansfowm + cwi, 40/40 gowden fixtures byte-fow-byte
+against teh pytfon engine (teh pytfon is teh spec; `wust/toows/gen_tabwes.py`
+wegenewates teh wust tabwes fwom it, so tehwe is one souwce of twuf).
+next: M2 wive wistenyew (cgeventtap + teh echo queue), M3 tway, M4
+windows/winux, M5 wewease binawies. teh pytfon app wemains teh wewking
+evewyday vewsion untiw teh wust one catches up, one miwestone at a time. o.O
 
 ---
 

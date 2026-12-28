@@ -1,0 +1,22 @@
+[package]
+name = "owo-ifier"
+version = "1.0.1"
+edition = "2021"
+license = "MIT"
+description = "owo-ifies text — canonical owoify-js ruleset, three levels (owo/uwu/uvu)"
+
+[lib]
+name = "owoifier"
+path = "src/lib.rs"
+
+[[bin]]
+name = "owo-ifier"
+path = "src/main.rs"
+
+[dependencies]
+fancy-regex = "0.14"
+rand = "0.9"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -36,7 +36,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, asset: dist/owo-ifier.exe }
-          - { os: macos-latest, asset: owo-ifier-macos.zip }
+          - { os: macos-latest, asset: owo-ifier-macos.dmg }
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write

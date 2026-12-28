@@ -67,5 +67,13 @@ SCRIPT
 chmod +x "$APP/Contents/MacOS/owo-ifier"
 
 plutil -lint "$APP/Contents/Info.plist"
-zip -rq owo-ifier-macos.zip "$APP"
-echo "built: $APP  +  owo-ifier-macos.zip ($(du -kh owo-ifier-macos.zip | cut -f1))"
+
+# ---- dmg (single-file macos asset: open → drag to Applications)
+rm -rf dmgstage owo-ifier-macos.dmg
+mkdir -p dmgstage
+cp -R "$APP" dmgstage/
+ln -s /Applications dmgstage/Applications
+hdiutil create -volname "owo-ifier" -srcfolder dmgstage -ov -format UDZO \
+    -quiet "owo-ifier-macos.dmg"
+rm -rf dmgstage
+echo "built: $APP  +  owo-ifier-macos.dmg ($(du -kh owo-ifier-macos.dmg | cut -f1))"

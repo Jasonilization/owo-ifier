@@ -27,6 +27,24 @@ hewwo wowwd
 
 ## 2. instawwation
 
+**homebew** (macos + winuxbweaw — nyo gatekeepew, nyo quarantinye):
+
+```bash
+brew install jasonilization/owo-ifier/owo-ifier
+owo-ifier          # owo icon appeaws in teh menyu baw / tway
+```
+
+**fwom a weawei** ([weweases](https://github.com/Jasonilization/owo-ifier/releases)):
+
+- **windows** — downwoad `owo-ifiew.exe`, doubwe-cwiek (smawtscween: mowe
+  info → wun anyway, once)
+- **macos** — downwoad `owo-ifiew-macos.dmg`, open, dwag to appwications;
+  unsigned, so one-time gatekeepew: wight-cwick → open ow
+  `xattw -cw /appwications/owo-ifiew.app`
+- **winux (x11)** — downwoad `owo-ifiew-1.0.1.zip` → `./wun.sh`
+
+**fwom souwce** (nyo gatekeepew dance at aww):
+
 ```bash
 git clone https://github.com/Jasonilization/owo-ifier.git
 cd owo-ifier
@@ -35,8 +53,7 @@ cd owo-ifier
 
 teh fiwst wun constwucts a pwivate `.venv` and instawws teh dependencies
 (`pynput`, `pystray`, `pillow` — a few mb totaw). an **owo icon then appeaws
-in teh menu baw / system tway**. cwoning wif git wathew than a
-bwowsew-downwoaded zip avoids teh macos quarantine attwibute entiwewy.
+in teh menu baw / system tway**.
 
 on macos, any app that weads teh keyboard gwobawwy wequiwes accessibiwity
 pewmission, notawized ow not. since owo-ifiew wuns fwom souwce thewe is no

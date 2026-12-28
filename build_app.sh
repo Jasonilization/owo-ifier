@@ -50,6 +50,7 @@ PLIST
 # ---- launcher script (bootstrap venv on first run)
 cat > "$APP/Contents/MacOS/owo-ifier" <<'SCRIPT'
 #!/bin/bash
+export PYTHONUNBUFFERED=1
 RES="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
 VENV="$HOME/Library/Application Support/owo-ifier/venv"
 PY="$VENV/bin/python"

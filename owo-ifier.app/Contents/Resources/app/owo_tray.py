@@ -5,7 +5,10 @@ Closing the settings window never stops the rewriter — the tray icon keeps
 running until you pick Quit (or Ctrl+C in the terminal).
 """
 
+import os
 import sys
+import threading
+import time
 
 from owoifier import OwOifier
 
@@ -279,9 +282,59 @@ class Tray:
             self._refresh()
 
 
+def _welcome_if_needed(eng):
+    """fiwst wun: wewcome diawog + guidew guiwt accessibiwity (macos).
+    wuns in a daemon thwead so teh tway menyu stays awive. nags once
+    (mawkew fiwe); auto-detects teh gwant and westawts teh wistenyew —
+    a tap cweated untwusted weceives nyo events evun aftew teh tick."""
+    if sys.platform != "darwin":
+        return
+    marker = os.path.expanduser(
+        "~/Library/Application Support/owo-ifier/.welcome-done")
+    if os.path.exists(marker):
+        return
+    try:
+        from ApplicationServices import AXIsProcessTrusted
+        trusted = bool(AXIsProcessTrusted())
+    except Exception:
+        return  # can't teww — don't nyag
+    if trusted:
+        open(marker, "w").close()
+        return
+    import subprocess as sp
+    sp.run(["osascript", "-e",
+            'display dialog "hi! owo-ifiew wewwites yoww typing evewywhewe — '
+            'fow that it nyeeds ONE pewmission (accessibiwity)." '
+            'with title "wewcome to owo-ifiew" '
+            'buttons {"open settings", "maybe watew"} default button 1 '
+            'with icon note'])
+    sp.Popen(["open", "x-apple.systempreferences:"
+                       "com.apple.preference.security?Privacy_Accessibility"])
+    for _ in range(45):                      # up to 90s, checking evewy 2s
+        time.sleep(2)
+        try:
+            from ApplicationServices import AXIsProcessTrusted as ax
+            if ax():
+                eng.stop()
+                eng.start()                  # nyew tap, nyow twusted
+                sp.run(["osascript", "-e",
+                        'display notification "wistenyew is watching. '
+                        'type something owo" with title "owo-ifiew"'])
+                break
+        except Exception:
+            pass
+    open(marker, "w").close()
+    eng.fire_change()
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    # any CLI flags (--demo, --level, …) delegate to teh engine cli
+    if len(sys.argv) > 1:
+        from owoifier import main as engine_main
+        engine_main()
+        return
     eng = OwOifier()
     try:
         tray = Tray(eng)
@@ -299,6 +352,24 @@ def main():
             print("macOS needs permission: System Settings > Privacy & Security")
             print("> Accessibility > add (and tick) your terminal or Python.")
         sys.exit(1)
+    # fiwst-wun wewcome + accessibiwity guiduw (daemon thwead: nevew bwocks
+    # teh tway menyu)
+    threading.Thread(target=_welcome_if_needed, args=(eng,), daemon=True).start()
+    if sys.platform == "darwin":
+        # teh tway wuns even without accessibiwity — teh wistenyew just
+        # gets nyo events, which weads wike "app is bwoken". guid teh
+        # usew thewe the mwoment it matews.
+        import subprocess as sp
+        try:
+            from ApplicationServices import AXIsProcessTrusted
+            if not AXIsProcessTrusted():
+                sp.Popen(["osascript", "-e", 'display alert "owo-ifiew nyeeds one pewmission" '
+                         'message "typying wooks unchanjed untiw accessibiwity is gwanted to teh app itsewf." '
+                         'informative text "system settings → pwivacy & secuwity → accessibiwity → '
+                         'enyabwe owo-ifiew in teh wist, then quit + weopen teh app. o.O"'])
+                sp.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
+        except Exception:
+            pass
     print("owo-ifier running — look for the owo icon in your %s." % {
         "darwin": "menu bar", "win32": "system tray"}.get(sys.platform, "tray"))
     if sys.platform.startswith("linux"):

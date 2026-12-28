@@ -1,4 +1,5 @@
 #!/bin/bash
+export PYTHONUNBUFFERED=1
 RES="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
 VENV="$HOME/Library/Application Support/owo-ifier/venv"
 PY="$VENV/bin/python"

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>owo-ifier — owo-ify your typing, system-wide (macOS, Windows, Linux)</title>
+<meta name="description" content="owo-ifier rewrites everything you type into uwu speak, live, in every app. System-wide uwuifier for macOS, Windows and Linux. Free, open source, no install — brew, exe, dmg or zip.">
+<meta property="og:title" content="owo-ifier — system-wide uwu for your keyboard">
+<meta property="og:description" content="Owo-ifies everything you type, live, in every app. macOS, Windows, Linux. Free and open source.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #17181c; color: #e7e5e4;
+    max-width: 720px; margin: 0 auto; padding: 48px 24px 80px;
+  }
+  .hero { text-align: center; margin-bottom: 56px; }
+  .hero img { width: 128px; border-radius: 28px; }
+  h1 { font-size: 44px; letter-spacing: -1px; margin: 18px 0 6px; }
+  .tag { color: #a8a29e; font-size: 18px; }
+  .uwu { color: #f4a8c7; }
+  h2 { font-size: 22px; margin: 40px 0 12px; color: #f5f5f4; }
+  p { margin: 10px 0; color: #d6d3d1; }
+  code, pre {
+    font: 13px/1.5 "SF Mono", Menlo, monospace;
+    background: #23252b; border: 1px solid #33363e; border-radius: 8px;
+  }
+  code { padding: 2px 6px; }
+  pre { padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  td, th { padding: 8px 10px; border-bottom: 1px solid #33363e; text-align: left; }
+  th { color: #a8a29e; font-weight: 500; }
+  a { color: #f4a8c7; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .cta { display: flex; gap: 12px; justify-content: center; margin: 28px 0; flex-wrap: wrap; }
+  .cta a {
+    background: #f4a8c7; color: #17181c; font-weight: 600;
+    padding: 12px 22px; border-radius: 10px;
+  }
+  .cta a.ghost { background: transparent; color: #e7e5e4; border: 1px solid #44474f; }
+  .cta a:hover { text-decoration: none; filter: brightness(1.1); }
+  .foot { margin-top: 64px; text-align: center; color: #57534e; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <img src="icon.png" alt="owo-ifier icon">
+  <h1>owo-ifiew</h1>
+  <p class="tag">evewything yowu type, <span class="uwu">but owo</span> — system-wide.</p>
+</div>
+
+<div class="cta">
+  <a href="https://github.com/Jasonilization/owo-ifier/releases/latest">Download</a>
+  <a class="ghost" href="https://github.com/Jasonilization/owo-ifier">Source on GitHub</a>
+</div>
+
+<h2>What it does</h2>
+<p>owo-ifier sits between your keyboard and your apps and rewrites every
+word the moment you finish typing it. Chat, notes, emails — everything
+becomes uwu speak, live. Three intensity levels, from subtle letter swaps
+to full <em>Litewawwy unweadabwal</em>.</p>
+
+<pre>you type:  hello world this is the best
+you get:   hewwo wowwd fis is teh best o.O</pre>
+
+<p>Built on the canonical <a href="https://github.com/mohan-cao/owoify-js">owoify-js</a>
+ruleset. Free, open source, no account, no network — your keystrokes never
+leave the process.</p>
+
+<h2>Install</h2>
+<table>
+  <tr><th>macOS</th><td>download the <code>.dmg</code>, or <code>brew install jasonilization/owo-ifier/owo-ifier</code></td></tr>
+  <tr><th>Windows</th><td>download <code>owo-ifier.exe</code>, double-click</td></tr>
+  <tr><th>Linux (X11)</th><td>download the <code>.zip</code>, run <code>./run.sh</code></td></tr>
+</table>
+
+<h2>Levels</h2>
+<table>
+  <tr><th>level</th><th>feel</th></tr>
+  <tr><td><b>Owo</b></td><td>consonant maps only — subtle, readable</td></tr>
+  <tr><td><b>Uwu</b> (default)</td><td>stutters in bursts, kaomoji on some sentences</td></tr>
+  <tr><td><b>Uvu</b></td><td>maximum — commas sparkle, <code>v→w</code>, chaos</td></tr>
+</table>
+
+<p>It never touches shortcuts, passwords, or terminals, and it can't swallow
+a keystroke — it only ever adds text. Pause anytime from the menu bar.</p>
+
+<div class="foot">
+  made by <a href="https://github.com/Jasonilization">@Jasonilization</a> ·
+  <a href="https://github.com/Jasonilization/owo-ifier">source</a> ·
+  <a href="https://github.com/Jasonilization/owo-ifier/releases">releases</a> · MIT
+</div>
+
+</body>
+</html>

@@ -11,8 +11,9 @@ mkdir -p "$SUP"
 echo "=== owo-ifier launch $(date)"
 
 # pick teh best pytfon avaiwabwe (>= 3.10 wequiwed fow pyobjc 13)
+# 3.12 fiwst — teh battwe-tested intewpwetew fow pynput + pyobjc
 BEST=""
-for C in /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 \
+for C in /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13 \
          /opt/homebrew/bin/python3 /usr/local/bin/python3 \
          /usr/bin/python3; do
     if [ -x "$C" ] && "$C" -c 'import sys; exit(0 if sys.version_info >= (3,10) else 1)' 2>/dev/null; then

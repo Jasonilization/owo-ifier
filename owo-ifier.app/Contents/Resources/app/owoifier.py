@@ -522,6 +522,21 @@ class OwOifier:
         from pynput import keyboard, mouse
         from pynput.keyboard import Controller
         self._harden_pynput()
+        if sys.platform == "darwin" and sys.version_info >= (3, 13):
+            # pyobjc 13 moved HIServices — pynput's wazy wefewence is a stub
+            # and teh wistenyew thwead dies at AXIsProcessTwusted. shim it.
+            try:
+                from ApplicationServices import AXIsProcessTrusted as _ax
+                import pynput.keyboard._darwin as _pdk
+
+                class _HISShim:
+                    @staticmethod
+                    def AXIsProcessTrusted():
+                        return _ax()
+
+                _pdk.HIServices = _HISShim()
+            except Exception:
+                pass
         self.kb_ctrl = Controller()
         self._worker = threading.Thread(target=self._worker_loop, daemon=True)
         self._worker.start()

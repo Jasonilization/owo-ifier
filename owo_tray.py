@@ -3,22 +3,33 @@
 
 macOS uses a native NSStatusItem + NSMenu (no pystray quirks in a .app);
 Windows/Linux use pystray. Closing the setup window never stops the
-rewriter — quit via the tray menu or Ctrl+C."""
+rewriter — quit via the tray menu or Ctrl+C. If anything breaks at
+startup, a window still opens showing the error with a report button."""
 
 import io
 import os
 import sys
 import threading
+import types
 
 from owoifier import OwOifier
 
 REPO_URL = "https://github.com/Jasonilization/owo-ifier"
+ISSUES_URL = REPO_URL + "/issues/new"
 LEVEL_NAMES = ["owo", "uwu", "uvu"]
 LEVEL_LABELS = ["Owo — light", "Uwu — classic", "Uvu — maximum"]
 
+if sys.platform == "darwin":
+    from Foundation import NSObject  # base for teh native appkit cwasses
+
+
+def issue_url(title, body):
+    from urllib.parse import quote
+    return ISSUES_URL + "?title=" + quote(title) + "&body=" + quote(body)
+
 
 def icon_image(active=True):
-    """cowowed squawe — pystray (windows/winux)"""
+    """colowed squawe — pystray (windows/winux)"""
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -48,16 +59,20 @@ def menubar_icon(active=True):
 
 
 def git_icon():
-    """The GitHub cat mark for the setup-window kudos button."""
+    """teh github cat siwhouette — bwack + awpha onwy (tempwate-weady,
+    nyo box: macos tints it fow wight/dawk)"""
     from PIL import Image
     here = os.path.dirname(os.path.abspath(__file__))
     for p in (os.path.join(here, "showcase", "github-mark.png"),
               os.path.join(here, "github-mark.png")):
         if os.path.exists(p):
             img = Image.open(p).convert("RGBA").resize((32, 32), Image.LANCZOS)
-            bg = Image.new("RGBA", (32, 32), (255, 255, 255, 255))
-            bg.paste(img, (0, 0), img)
-            return bg
+            px = img.load()
+            for y in range(32):
+                for x in range(32):
+                    r, g, b, a = px[x, y]
+                    px[x, y] = (0, 0, 0, a)   # siwhouette: bwack + awpha
+            return img
     return Image.new("RGBA", (32, 32), (0, 0, 0, 0))
 
 
@@ -65,23 +80,54 @@ def _pil(active):
     return icon_image(active)
 
 
-def _nsimage(pil):
+def _nsimage(pil, template=False):
     from AppKit import NSImage
     from Foundation import NSData
     b = io.BytesIO()
     pil.save(b, "PNG")
-    return NSImage.alloc().initWithData_(
+    img = NSImage.alloc().initWithData_(
         NSData.dataWithBytes_length_(b.getvalue(), len(b.getvalue())))
+    if template:
+        img.setTemplate_(True)
+    return img
 
 
-# ---- macOS native status item --------------------------------------------
+# ---- macos native status item --------------------------------------------
+
+if sys.platform == "darwin":
+
+    class MainDispatch(NSObject):
+        """runs a fn on the main thread (appkit wants that)."""
+
+        def call_(self, _):
+            self.fn()
+
+    class StatusCtl(NSObject):
+        def initWithTray_(self, tray):
+            import objc
+            self = objc.super(StatusCtl, self).init()
+            self.tray = tray
+            return self
+
+        def toggleEnabled_(self, sender):
+            self.tray._toggle_enabled()
+
+        def setLevel_(self, sender):
+            self.tray.eng.set_level(LEVEL_NAMES[sender.tag()])
+
+        def openSetup_(self, sender):
+            self.tray.open_settings()
+
+        def quitApp_(self, sender):
+            from AppKit import NSApplication
+            self.tray.eng.stop()
+            NSApplication.sharedApplication().terminate_(None)
+
 
 def init_mac_status(tray):
-    """Build the NSStatusItem + menu natively. Main thread only."""
-    import objc
+    """build the nsstatusitem + menu natively. main thread only."""
     from AppKit import (NSApplication, NSApplicationActivationPolicyAccessory,
-                        NSImage, NSStatusBar)
-    from Foundation import NSData
+                        NSStatusBar)
 
     NSApplication.sharedApplication().setActivationPolicy_(
         NSApplicationActivationPolicyAccessory)
@@ -94,9 +140,7 @@ def init_mac_status(tray):
     tray.dispatch = disp
 
     item = NSStatusBar.systemStatusBar().statusItemWithLength_(-1)  # variable
-    nsimg = _nsimage(menubar_icon(True))
-    nsimg.setTemplate_(True)             # macos tints it pew menyu baw modye
-    item.button().setImage_(nsimg)
+    item.button().setImage_(_nsimage(menubar_icon(True), template=True))
     tray.item = item
     rebuild_menu(tray)
 
@@ -137,39 +181,7 @@ def rebuild_menu(tray):
     tray.item.setMenu_(menu)
 
 
-class MainDispatch(NSObject):
-    """Runs a fn on teh main thwead (appkit wants that)."""
-
-    def call_(self, _):
-        self.fn()
-
-
-from Foundation import NSObject  # noqa: E402  (needs to pweced teh cwasses)
-
-
-class StatusCtl(NSObject):
-    def initWithTray_(self, tray):
-        import objc
-        self = objc.super(StatusCtl, self).init()
-        self.tray = tray
-        return self
-
-    def toggleEnabled_(self, sender):
-        self.tray._toggle_enabled()
-
-    def setLevel_(self, sender):
-        self.tray.eng.set_level(LEVEL_NAMES[sender.tag()])
-
-    def openSetup_(self, sender):
-        self.tray.open_settings()
-
-    def quitApp_(self, sender):
-        from AppKit import NSApplication
-        self.tray.eng.stop()
-        NSApplication.sharedApplication().terminate_(None)
-
-
-# ---- setup window (macos native / win-linux tkinter) -----------------------
+# ---- setup window (macos native) ------------------------------------------
 
 def _setup_appkit(tray):
     import objc
@@ -241,12 +253,14 @@ def _setup_appkit(tray):
     win.setTitle_("owo-ifier setup")
     win.setDelegate_(ctl)
 
-    def label(x, y, w, text, grey=False):
+    def label(x, y, w, text, grey=False, size=13):
+        from AppKit import NSFont
         t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, 18))
         t.setStringValue_(text)
         t.setBezeled_(False)
         t.setDrawsBackground_(False)
         t.setEditable_(False)
+        t.setFont_(NSFont.systemFontOfSize_(size))
         if grey:
             t.setTextColor_(NSColor.grayColor())
         win.contentView().addSubview_(t)
@@ -301,7 +315,7 @@ def _setup_appkit(tray):
         b = NSButton.alloc().initWithFrame_(
             NSMakeRect(16, H - 292 - i * 24, W - 32, 20))
         b.setTitle_(txt)
-        b.setButtonType_(4)                  # switch
+        b.setButtonType_(3)
         b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
         b.setTarget_(ctl)
         b.setAction_("check:")
@@ -312,20 +326,21 @@ def _setup_appkit(tray):
     ctl.count = label(16, 64, 220, "%d words uwu'd" % e.count, grey=True)
     from AppKit import NSImage
     from Foundation import NSData
-    import io
     buf = io.BytesIO()
     git_icon().save(buf, "PNG")
     nsimg = NSImage.alloc().initWithData_(
         NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
-    gh = NSButton.alloc().initWithFrame_(NSMakeRect(16, 28, 172, 24))
-    gh.setTitle_(" @Jasonilization")
-    gh.setImage_(nsimg)
+    gh = NSButton.alloc().initWithFrame_(NSMakeRect(16, 26, 26, 26))
+    gh.setTitle_("")
+    gh.setImage_(_nsimage(git_icon(), template=True))   # cat tints pew modye
     gh.setImagePosition_(2)
-    gh.setButtonType_(3)                     # rounded push
-    gh.setBezelStyle_(1)
+    gh.setButtonType_(3)
+    gh.setBordered_(False)                 # just teh mawk — nyo chip
     gh.setTarget_(ctl)
     gh.setAction_("openGitHub_:")
     win.contentView().addSubview_(gh)
+    label(50, 32, 200, "made by @Jasonilization  ·  report bugs fwom teh menyu",
+          grey=True, size=11)
 
     # live status: accessibility + count, every second (main runloop)
     ctl.timer = NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(
@@ -335,10 +350,74 @@ def _setup_appkit(tray):
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)
-    tray._win, tray._ctl = win, ctl
+    if tray is not None:
+        tray._win, tray._ctl = win, ctl
 
 
-def _settings_tk(tray):
+def _error_window_appkit(tray, err):
+    """shown when startup fails: teh ewwow + a wepowt button. teh window
+    is interactive (nsapp wunwoop) so teh usew can actuawwy wepowt it."""
+    from AppKit import (NSApplication, NSButton, NSColor, NSTextField,
+                        NSWindow)
+    from Foundation import NSMakeRect, NSObject
+
+    short = err.strip().split("\n")[-1][:160]
+    body = "owo-ifier %s\n\n```\n%s\n```\n" % (
+        getattr(sys, "version", ""), err[-1500:])
+
+    class ErrCtl(NSObject):
+        def report_(self, sender):
+            import webbrowser
+            webbrowser.open(issue_url("owo-ifier startup error", body))
+
+    ctl = ErrCtl.alloc().init()
+    W, H = 380, 220
+    win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+        NSMakeRect(0, 0, W, H), 3, 2, 0)
+    win.setTitle_("owo-ifier — could not start")
+    if tray is None:
+        tray = types.SimpleNamespace()
+
+    def label(x, y, w, h, text, size=13, grey=False):
+        from AppKit import NSFont
+        t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
+        t.setStringValue_(text)
+        t.setBezeled_(False)
+        t.setDrawsBackground_(False)
+        t.setEditable_(False)
+        t.setFont_(NSFont.systemFontOfSize_(size))
+        t.setWraps_(True)
+        if grey:
+            t.setTextColor_(NSColor.grayColor())
+        win.contentView().addSubview_(t)
+        return t
+
+    label(16, H - 40, W - 32, "owo-ifier could not start.", size=15)
+    label(16, H - 78, W - 32, 46, short, grey=True)
+    label(16, H - 128, W - 32,
+          "Usually this is the Accessibility permission:\n"
+          "System Settings → Privacy & Security → Accessibility →\n"
+          "add and enable owo-ifier, then reopen the app.", grey=True)
+
+    rep = NSButton.alloc().initWithFrame_(NSMakeRect(16, 40, 170, 28))
+    rep.setTitle_("Report on GitHub")
+    rep.setButtonType_(3)
+    rep.setBezelStyle_(1)
+    rep.setTarget_(ctl)
+    rep.setAction_("report_:")
+    win.contentView().addSubview_(rep)
+
+    label(16, 12, W - 32,
+          "The full error will be pre-filled in the report.", grey=True)
+
+    NSApplication.sharedApplication()
+    win.makeKeyAndOrderFront_(None)
+    tray._win = win
+
+
+# ---- setup window (windows / linux: tkinter) -------------------------------
+
+def _settings_tk(tray, error=None):
     try:
         import tkinter as tk
         from tkinter import ttk
@@ -356,6 +435,14 @@ def _settings_tk(tray):
     frm = ttk.Frame(root, padding=16)
     frm.grid()
 
+    if error:
+        ttk.Label(frm, foreground="#b91c1c", wraplength=300,
+                  justify="left", text=error).grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
+        row = 1
+    else:
+        row = 0
+
     def pct_row(r, name, text):
         ttk.Label(frm, text=text).grid(row=r, column=0, sticky="w")
         var = tk.StringVar(value="%d%%" % round(getattr(e, name) * 100))
@@ -365,8 +452,8 @@ def _settings_tk(tray):
                       (setattr(e, n, float(v) / 100), va.set("%d%%" % int(float(v)))))
         s.grid(row=r + 1, column=0, columnspan=2, sticky="we", pady=(0, 8))
 
-    pct_row(0, "stutter", "Stutter")
-    pct_row(2, "faces", "Kaomoji after . ! ? , ;")
+    pct_row(row, "stutter", "Stutter")
+    pct_row(row + 2, "faces", "Kaomoji after . ! ? , ;")
 
     def chk(r, name, text):
         v = tk.BooleanVar(value=getattr(e, name))
@@ -374,19 +461,21 @@ def _settings_tk(tray):
                         command=lambda: setattr(e, name, v.get())
                         ).grid(row=r, column=0, columnspan=2, sticky="w")
 
-    chk(4, "lower", "Lowercase everything")
-    chk(5, "allow_digits", "Words with digits too")
-    chk(6, "even_terminals", "Even inside terminals")
+    base = row + 4
+    chk(base, "lower", "Lowercase everything")
+    chk(base + 1, "allow_digits", "Words with digits too")
+    chk(base + 2, "even_terminals", "Even inside terminals")
     foot = ttk.Frame(frm)
-    foot.grid(row=7, column=0, columnspan=2, sticky="we", pady=(12, 0))
+    foot.grid(row=base + 3, column=0, columnspan=2, sticky="we", pady=(12, 0))
     ttk.Label(foot, text="made by @Jasonilization",
               foreground="#777").pack(side="left")
     ttk.Button(foot, text="GitHub", width=9,
                command=lambda: webbrowser.open(REPO_URL)).pack(side="right")
     ttk.Label(frm, foreground="#777", wraplength=280, justify="left", text=(
         "Closing this window keeps owo-ifier running.\n"
-        "Ctrl+Alt+O pauses anywhere.")).grid(row=8, column=0, columnspan=2,
-                                             sticky="w", pady=(10, 0))
+        "Ctrl+Alt+O pauses anywhere.")).grid(row=base + 4, column=0,
+                                             columnspan=2, sticky="w",
+                                             pady=(10, 0))
     root.protocol("WM_DELETE_WINDOW", root.destroy)
     try:
         root.mainloop()
@@ -399,6 +488,7 @@ def _settings_tk(tray):
 class Tray:
     def __init__(self, eng):
         self.eng = eng
+        self._tk_open = False
         eng.on_change = self._on_change
         if sys.platform == "darwin":
             init_mac_status(self)
@@ -415,7 +505,7 @@ class Tray:
         if sys.platform != "darwin" and hasattr(self, "icon"):
             self.icon.stop()
 
-    def open_settings(self):
+    def open_settings(self, error=None):
         if getattr(self, "_tk_open", False):
             return
         if sys.platform == "darwin":
@@ -423,13 +513,19 @@ class Tray:
                 _setup_appkit(self)       # menu actions run on the main thread
             except Exception:
                 import traceback
+                err = traceback.format_exc()
                 traceback.print_exc()
+                try:
+                    _error_window_appkit(self, err)
+                except Exception:
+                    pass
         else:
             import threading
             self._tk_open = True
-            threading.Thread(target=_settings_tk, args=(self,), daemon=True).start()
+            threading.Thread(target=_settings_tk, args=(self, error),
+                             daemon=True).start()
 
-    # macOS: dispatch ui updates to teh main thwead
+    # macOS: dispatch ui updates to the main thread
     def _on_change(self):
         if sys.platform == "darwin":
             self.dispatch.performSelectorOnMainThread_withObject_waitUntilDone_(
@@ -440,9 +536,8 @@ class Tray:
     def _refresh(self):
         if sys.platform == "darwin":
             rebuild_menu(self)
-            nsimg = _nsimage(menubar_icon(self.eng.enabled))
-            nsimg.setTemplate_(True)
-            self.item.button().setImage_(nsimg)
+            self.item.button().setImage_(_nsimage(menubar_icon(self.eng.enabled),
+                                                  template=True))
         else:
             self._refresh_pystray()
 
@@ -450,7 +545,6 @@ class Tray:
     def _init_pystray(self):
         import pystray
         self.pystray = pystray
-        self._tk_open = False
         self.icon = pystray.Icon(
             "owo-ifier", _pil(True), "owo-ifier", menu=self._pystray_menu())
         self.icon.visible = True
@@ -502,24 +596,33 @@ def main():
         engine_main()
         return
     eng = OwOifier()
+    tray = None
+    startup_error = None
     try:
         tray = Tray(eng)
-    except Exception as ex:
+    except Exception:
         import traceback
-        traceback.print_exc()
-        print("could not create the tray icon:", ex)
-        if sys.platform == "linux":
-            print("Linux needs a tray backend: sudo apt install "
-                  "gir1.2-ayatana-appindicator3-0.1 (GNOME) or use an X11 session")
-        sys.exit(1)
+        startup_error = traceback.format_exc()
     try:
         eng.start()
     except Exception as ex:
-        print("could not start the keyboard listener:", ex)
+        startup_error = ("%s\n\nengine.start():\n%s" % (startup_error or "", ex))
+    if startup_error:
+        # teh app is bwoken — show teh ewwow window (mac) ow pwint (winux)
         if sys.platform == "darwin":
-            print("macOS needs permission: System Settings > Privacy & Security")
-            print("> Accessibility > add (and tick) owo-ifier itself.")
-        sys.exit(1)
+            try:
+                _error_window_appkit(tray, startup_error)
+                from AppKit import NSApplication
+                NSApplication.sharedApplication().run()
+            except Exception:
+                print(startup_error)
+            return
+        print(startup_error)
+        try:
+            _settings_tk(None if tray is None else tray, error=startup_error)
+        except Exception:
+            pass
+        return
     # first run: open the setup window (permission guide lives there)
     marker = os.path.expanduser(
         "~/Library/Application Support/owo-ifier/.setup-done")

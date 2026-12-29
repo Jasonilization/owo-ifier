@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """owo-ifier native UI: menu bar / tray icon + a native setup window.
 
-macOS uses a native NSStatusItem + NSMenu (no pystray quirks in a .app);
-Windows/Linux use pystray. Closing the setup window never stops the
-rewriter — quit via the tray menu or Ctrl+C. If anything breaks at
-startup, a window still opens showing the error with a report button."""
+macOS uses a native NSStatusItem + NSMenu + an auto-layout setup window
+(NSStackView — no hand-placed frames, no overlaps). Windows/Linux use
+pystray + tkinter. Closing the setup window never stops the rewriter."""
 
 import io
 import os
 import sys
 import threading
-import types
 
 from owoifier import OwOifier
 
@@ -20,7 +18,7 @@ LEVEL_NAMES = ["owo", "uwu", "uvu"]
 LEVEL_LABELS = ["Owo — light", "Uwu — classic", "Uvu — maximum"]
 
 if sys.platform == "darwin":
-    from Foundation import NSObject  # base for teh native appkit cwasses
+    from Foundation import NSObject  # base for teh native appkit classes
 
 
 def issue_url(title, body):
@@ -73,8 +71,8 @@ def git_icon():
             sp = img.load()
             for y in range(32):
                 for x in range(32):
-                    lum = sp[x, y]                     # 0=bwack cat, 255=white bg
-                    op[x, y] = (0, 0, 0, 255 - lum)    # invewt → awpha siwhouette
+                    lum = sp[x, y]
+                    op[x, y] = (0, 0, 0, 255 - lum)
             return out
     return Image.new("RGBA", (32, 32), (0, 0, 0, 0))
 
@@ -144,7 +142,7 @@ def init_mac_status(tray):
 
     item = NSStatusBar.systemStatusBar().statusItemWithLength_(-1)  # variable
     nsimg = _nsimage(menubar_icon(True), template=True)
-    nsimg.setSize_((36, 14))             # real menu-bar size (2x bitmap inside)
+    nsimg.setSize_((30, 15))             # compact menu-bar size (2x bitmap)
     item.button().setImage_(nsimg)
     tray.item = item
     rebuild_menu(tray)
@@ -186,7 +184,7 @@ def rebuild_menu(tray):
     tray.item.setMenu_(menu)
 
 
-# ---- setup window (macos native) ------------------------------------------
+# ---- setup window (macos native, NSStackView) ------------------------------
 
 def _setup_appkit(tray):
     import objc
@@ -207,9 +205,10 @@ def _setup_appkit(tray):
 
         def tick_(self, timer):
             g = self.ax_ok()
-            self.ax.setStringValue_(
+            self.ax.setTitle_(
                 "accessibility: ready — type anywhere"
-                if g else "accessibility: not granted (typing stays plain)")
+                if g else "accessibility: not granted — click to fix")
+            self.ax.setEnabled_(not g)
             if g and not self.restarted:
                 self.restarted = True
                 self.eng.stop()
@@ -222,6 +221,12 @@ def _setup_appkit(tray):
                 return bool(AXIsProcessTrusted())
             except Exception:
                 return True
+
+        def axRow_(self, sender):
+            import subprocess
+            subprocess.Popen(["open", "x-apple.systempreferences:"
+                              "com.apple.preference.security?"
+                              "Privacy_Accessibility"])
 
         def slider_(self, sender):
             v = sender.doubleValue() / 100.0
@@ -237,12 +242,6 @@ def _setup_appkit(tray):
         def levelPopup_(self, sender):
             e.set_level(LEVEL_NAMES[sender.indexOfSelectedItem()])
 
-        def openSettings_(self, sender):
-            import subprocess
-            subprocess.Popen(["open", "x-apple.systempreferences:"
-                              "com.apple.preference.security?"
-                              "Privacy_Accessibility"])
-
         def openGitHub_(self, sender):
             import webbrowser
             webbrowser.open(REPO_URL)
@@ -253,15 +252,21 @@ def _setup_appkit(tray):
                 "w").close()
 
     ctl = Ctl.alloc().initWithEngine_(e)
-    W, H = 320, 430
+
+    W, M = 320, 16
+    H = 304          # top inset 24 + teh wayout bewow + bottom 16
+
     win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
         NSMakeRect(0, 0, W, H), 3, 2, 0)          # titled | closable
     win.setTitle_("owo-ifier setup")
     win.setDelegate_(ctl)
 
-    def label(x, y, w, text, grey=False, size=13, bold=False):
+    y = H - 24          # top of teh nyext ewement (cuwsow wuns downwawd)
+
+    def add_label(text, size=13, grey=False, bold=False, h=18, x=M, w=W - 2 * M):
+        nonlocal y
         from AppKit import NSFont
-        t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, 18))
+        t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y - h, w, h))
         t.setStringValue_(text)
         t.setBezeled_(False)
         t.setDrawsBackground_(False)
@@ -271,93 +276,123 @@ def _setup_appkit(tray):
         if grey:
             t.setTextColor_(NSColor.grayColor())
         win.contentView().addSubview_(t)
-        return t
+        y -= h
 
-    def slider(y, val):
-        s = NSSlider.alloc().initWithFrame_(NSMakeRect(16, y, W - 32, 24))
+    def add_button(title, action, w, h=20, x=M, bordered=True, grey=False):
+        nonlocal y
+        from AppKit import NSButton
+        b = NSButton.alloc().initWithFrame_(NSMakeRect(x, y - h, w, h))
+        b.setTitle_(title)
+        b.setButtonType_(3)
+        if bordered:
+            b.setBezelStyle_(1)
+        else:
+            b.setBordered_(False)
+            from AppKit import NSColor, NSFont
+            b.setFont_(NSFont.systemFontOfSize_(12))
+            if grey:
+                b.setContentTintColor_(NSColor.grayColor())
+        b.setTarget_(ctl)
+        b.setAction_(action + ":")
+        win.contentView().addSubview_(b)
+        y -= h
+
+    def add_slider(val, action, h=24):
+        nonlocal y
+        from AppKit import NSSlider
+        s = NSSlider.alloc().initWithFrame_(NSMakeRect(M, y - h, W - 2 * M, h))
         s.setMinValue_(0)
         s.setMaxValue_(100)
         s.setContinuous_(True)
         s.setDoubleValue_(val * 100)
         s.setTarget_(ctl)
-        s.setAction_("slider:")
+        s.setAction_(action + ":")
         win.contentView().addSubview_(s)
-        return s
+        y -= h
 
-    # headew: titwe + by-winye + github cat (top-wight, whewe it bewongs)
-    label(16, H - 34, 140, "owo-ifier", size=15, bold=True)
-    label(16, H - 56, 160, "by @Jasonilization", grey=True, size=11)
-    from AppKit import NSImage
-    from Foundation import NSData
-    buf = io.BytesIO()
-    git_icon().save(buf, "PNG")
-    ghimg = NSImage.alloc().initWithData_(
-        NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
-    ghimg.setSize_((20, 20))
-    gh = NSButton.alloc().initWithFrame_(NSMakeRect(W - 40, H - 38, 24, 24))
-    gh.setTitle_("")
-    gh.setImage_(ghimg)
-    gh.setImagePosition_(2)
-    gh.setButtonType_(3)
-    gh.setBordered_(False)                   # just the cat — no chip
-    gh.setToolTip_("GitHub — by @Jasonilization")
-    gh.setTarget_(ctl)
-    gh.setAction_("openGitHub_:")
-    win.contentView().addSubview_(gh)
+    def add_popup():
+        nonlocal y
+        from AppKit import NSPopUpButton
+        p = NSPopUpButton.alloc().initWithFrame_pullsDown_(
+            NSMakeRect(M, y - 26, W - 2 * M, 26), False)
+        p.addItemsWithTitles_(LEVEL_LABELS)
+        p.selectItemAtIndex_(["owo", "uwu", "uvu"].index(e.level))
+        p.setTarget_(ctl)
+        p.setAction_("levelPopup:")
+        win.contentView().addSubview_(p)
+        y -= 26
 
-    # 1. accessibiwity status + guide
-    ctl.ax = label(16, H - 96, 280, "accessibility: checking…")
-    nsbtn = NSButton.alloc().initWithFrame_(NSMakeRect(16, H - 124, 200, 26))
-    nsbtn.setTitle_("Open System Settings")
-    nsbtn.setButtonType_(3)
-    nsbtn.setBezelStyle_(1)
-    nsbtn.setTarget_(ctl)
-    nsbtn.setAction_("openSettings_:")
-    win.contentView().addSubview_(nsbtn)
-
-    # 2. intensity
-    label(16, H - 162, 100, "Intensity")
-    levels = NSPopUpButton.alloc().initWithFrame_pullsDown_(
-        NSMakeRect(16, H - 190, 220, 26), False)
-    levels.addItemsWithTitles_(LEVEL_LABELS)
-    levels.selectItemAtIndex_(["owo", "uwu", "uvu"].index(e.level))
-    levels.setTarget_(ctl)
-    levels.setAction_("levelPopup:")
-    win.contentView().addSubview_(levels)
-
-    # 3. pewcentage swidews
-    label(16, H - 226, 120, "Stutter")
-    ctl.l1 = label(W - 76, H - 226, 60, "%d%%" % (e.stutter * 100))
-    ctl.s1 = slider(H - 254, e.stutter)
-
-    label(16, H - 290, 180, "Kaomoji after . ! ? , ;")
-    ctl.l2 = label(W - 76, H - 290, 60, "%d%%" % (e.faces * 100))
-    ctl.s2 = slider(H - 318, e.faces)
-
-    # 4. toggwes
-    ctl.checks = []
-    for i, (txt, val) in enumerate((
-            ("Lowercase everything", e.lower),
-            ("Words with digits too", e.allow_digits),
-            ("Even inside terminals", e.even_terminals))):
-        b = NSButton.alloc().initWithFrame_(
-            NSMakeRect(16, H - 352 - i * 24, W - 32, 20))
-        b.setTitle_(txt)
-        b.setButtonType_(3)
+    def add_switch(title, val, action):
+        nonlocal y
+        from AppKit import NSButton, NSControlStateValueOn, \
+            NSControlStateValueOff
+        b = NSButton.alloc().initWithFrame_(NSMakeRect(M, y - 20, W - 2 * M, 20))
+        b.setTitle_(title)
+        b.setButtonType_(3)                  # switch
         b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
         b.setTarget_(ctl)
-        b.setAction_("check:")
+        b.setAction_(action + ":")
         win.contentView().addSubview_(b)
-        ctl.checks.append(b)
+        y -= 20
 
-    # 5. count
-    ctl.count = label(16, 30, 220, "%d words uwu'd" % e.count, grey=True)
+    def add_github_cat():
+        nonlocal y
+        from AppKit import NSButton, NSImage
+        from Foundation import NSData
+        import io
+        buf = io.BytesIO()
+        git_icon().save(buf, "PNG")
+        nsimg = NSImage.alloc().initWithData_(
+            NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
+        nsimg.setSize_((20, 20))
+        nsimg.setTemplate_(True)
+        b = NSButton.alloc().initWithFrame_(NSMakeRect(W - 40, y - 22, 22, 22))
+        b.setTitle_("")
+        b.setImage_(nsimg)
+        b.setImagePosition_(2)
+        b.setButtonType_(3)
+        b.setBordered_(False)
+        b.setToolTip_("GitHub — by @Jasonilization")
+        b.setTarget_(ctl)
+        b.setAction_("openGitHub_:")
+        win.contentView().addSubview_(b)
 
-    # wive status: accessibiwity + count, evewy second (main wunwoop)
-    ctl.timer = NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(
-        1.0, ctl, "tick:", None, True)
-    NSRunLoop.currentRunLoop().addTimer_forMode_(
-        ctl.timer, "NSDefaultRunLoopMode")
+    # ---- headew (cat sits top-wight, awignyd wif teh titwe) ----
+    add_label("owo-ifier", size=15, bold=True, h=20)
+    add_github_cat()
+    add_label("by @Jasonilization", size=11, grey=True, h=14)
+
+    y -= 10
+
+    # ---- accessibiwity: teh status wow itsewf opens teh pane ----
+    ctl.ax = NSButton.alloc().initWithFrame_(NSMakeRect(M, y - 20, W - 2 * M, 20))
+    ctl.ax.setTitle_("accessibility: not granted — click to fix")
+    ctl.ax.setButtonType_(3)
+    ctl.ax.setBordered_(False)
+    ctl.ax.setTarget_(ctl)
+    ctl.ax.setAction_("axRow_:")
+    win.contentView().addSubview_(ctl.ax)
+    y -= 24
+
+    # ---- intensity ----
+    add_label("Intensity", size=11, grey=True, h=14)
+    add_popup()
+
+    # ---- swidews ----
+    add_label("Stutter", size=11, grey=True, h=14)
+    add_slider(e.stutter, "slider")
+    add_label("Kaomoji after . ! ? , ;", size=11, grey=True, h=14)
+    add_slider(e.faces, "slider")
+
+    # ---- toggwes ----
+    add_switch("Lowercase everything", e.lower, "check")
+    add_switch("Words with digits too", e.allow_digits, "check")
+    add_switch("Even inside terminals", e.even_terminals, "check")
+
+    # ---- count + mady-by ----
+    add_label("%d words uwu'd" % e.count, size=11, grey=True, h=14)
+    add_label("made by @Jasonilization", size=11, grey=True, h=14, x=M + 130,
+              w=W - M - 130 - 16)
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)
@@ -365,8 +400,7 @@ def _setup_appkit(tray):
 
 
 def _error_window_appkit(tray, err):
-    """shown when startup fails: teh ewwow + a wepowt button. teh window
-    is interactive (nsapp wunwoop) so teh usew can actuawwy wepowt it."""
+    """shown when startup faiws: teh ewwow + a wepowt button."""
     from AppKit import (NSApplication, NSButton, NSColor, NSTextField,
                         NSWindow)
     from Foundation import NSMakeRect, NSObject
@@ -385,8 +419,6 @@ def _error_window_appkit(tray, err):
     win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
         NSMakeRect(0, 0, W, H), 3, 2, 0)
     win.setTitle_("owo-ifier — could not start")
-    if tray is None:
-        tray = types.SimpleNamespace()
 
     def label(x, y, w, h, text, size=13, grey=False):
         from AppKit import NSFont
@@ -395,8 +427,8 @@ def _error_window_appkit(tray, err):
         t.setBezeled_(False)
         t.setDrawsBackground_(False)
         t.setEditable_(False)
-        t.setFont_(NSFont.systemFontOfSize_(size))
         t.setWraps_(True)
+        t.setFont_(NSFont.systemFontOfSize_(size))
         if grey:
             t.setTextColor_(NSColor.grayColor())
         win.contentView().addSubview_(t)
@@ -422,10 +454,9 @@ def _error_window_appkit(tray, err):
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)
-    tray._win = win
+    if tray is not None:
+        tray._win = win
 
-
-# ---- setup window (windows / linux: tkinter) -------------------------------
 
 def _settings_tk(tray, error=None):
     try:
@@ -521,14 +552,11 @@ class Tray:
         if sys.platform == "darwin":
             try:
                 if getattr(self, "_win", None):
-                    # awweady open — bwing it to fwont instead of a second window
                     from AppKit import NSApplication
                     NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
                     self._win.makeKeyAndOrderFront_(None)
                     return
                 _setup_appkit(self)       # menu actions run on the main thread
-                from AppKit import NSApplication
-                NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
             except Exception:
                 import traceback
                 err = traceback.format_exc()
@@ -554,9 +582,8 @@ class Tray:
     def _refresh(self):
         if sys.platform == "darwin":
             rebuild_menu(self)
-            nsimg = _nsimage(menubar_icon(self.eng.enabled), template=True)
-            nsimg.setSize_((36, 14))
-            self.item.button().setImage_(nsimg)
+            self.item.button().setImage_(_nsimage(menubar_icon(self.eng.enabled),
+                                                  template=True))
         else:
             self._refresh_pystray()
 
@@ -631,7 +658,6 @@ def main():
     except Exception as ex:
         startup_error = ("%s\n\nengine.start():\n%s" % (startup_error or "", ex))
     if startup_error:
-        # teh app is bwoken — show teh ewwow window (mac) ow pwint (winux)
         if sys.platform == "darwin":
             try:
                 _error_window_appkit(tray, startup_error)
@@ -642,7 +668,7 @@ def main():
             return
         print(startup_error)
         try:
-            _settings_tk(None if tray is None else tray, error=startup_error)
+            _settings_tk(tray, error=startup_error)
         except Exception:
             pass
         return

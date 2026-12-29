@@ -45,7 +45,7 @@
  [],
  False,
  False,
- 1798544730,
+ 1798548042,
  [('runw',
    '/Users/jasonilization/owo-ifier/.venv/lib/python3.12/site-packages/PyInstaller/bootloader/Darwin-64bit/runw',
    'EXECUTABLE')],

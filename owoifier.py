@@ -568,6 +568,10 @@ class OwOifier:
 # ---------------------------------------------------------------- cli
 
 def main():
+    if sys.stdout is None:                   # pyinstaller --windowed: no console
+        sys.stdout = open(os.devnull, "w")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")
     if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(

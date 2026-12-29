@@ -44,35 +44,38 @@ def icon_image(active=True):
 
 
 def menubar_icon(active=True):
-    """tempwate icon fow teh macos menyu baw: bwack + awpha onwy, so macos
-    tints it weadabwe in wight and dawk modye (dawk-on-dawk was invisibwe)"""
+    """tempwate icon fow teh macos menyu baw: dwawn at 2x (60×30 px) fow
+    a compact 30×15 pt status item — bwack + awpha, macos tints it pew modye"""
     from PIL import Image, ImageDraw, ImageFont
-    img = Image.new("RGBA", (64, 40), (0, 0, 0, 0))
+    img = Image.new("RGBA", (60, 30), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     a = 255 if active else 110
     try:
-        f = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 30)
+        f = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 20)
     except OSError:
         f = ImageFont.load_default()
-    d.text((32, 20), "owo", font=f, fill=(0, 0, 0, a), anchor="mm")
+    d.text((30, 15), "owo", font=f, fill=(0, 0, 0, a), anchor="mm")
     return img
 
 
 def git_icon():
-    """teh github cat siwhouette — bwack + awpha onwy (tempwate-weady,
-    nyo box: macos tints it fow wight/dawk)"""
+    """teh github cat siwhouette fwom teh mawk png: wuminance → awpha
+    (bwack cat → opaque, white bg → twanspawent), wgb → bwack.
+    tempwate-weady: macos tints it pew wight/dawk modye."""
     from PIL import Image
     here = os.path.dirname(os.path.abspath(__file__))
     for p in (os.path.join(here, "showcase", "github-mark.png"),
               os.path.join(here, "github-mark.png")):
         if os.path.exists(p):
-            img = Image.open(p).convert("RGBA").resize((32, 32), Image.LANCZOS)
-            px = img.load()
+            img = Image.open(p).convert("L").resize((32, 32), Image.LANCZOS)
+            out = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            op = out.load()
+            sp = img.load()
             for y in range(32):
                 for x in range(32):
-                    r, g, b, a = px[x, y]
-                    px[x, y] = (0, 0, 0, a)   # siwhouette: bwack + awpha
-            return img
+                    lum = sp[x, y]                     # 0=bwack cat, 255=white bg
+                    op[x, y] = (0, 0, 0, 255 - lum)    # invewt → awpha siwhouette
+            return out
     return Image.new("RGBA", (32, 32), (0, 0, 0, 0))
 
 
@@ -140,7 +143,9 @@ def init_mac_status(tray):
     tray.dispatch = disp
 
     item = NSStatusBar.systemStatusBar().statusItemWithLength_(-1)  # variable
-    item.button().setImage_(_nsimage(menubar_icon(True), template=True))
+    nsimg = _nsimage(menubar_icon(True), template=True)
+    nsimg.setSize_((36, 14))             # real menu-bar size (2x bitmap inside)
+    item.button().setImage_(nsimg)
     tray.item = item
     rebuild_menu(tray)
 
@@ -187,7 +192,8 @@ def _setup_appkit(tray):
     import objc
     from AppKit import (NSApplication, NSButton, NSColor,
                         NSControlStateValueOff, NSControlStateValueOn,
-                        NSPopUpButton, NSSlider, NSTextField, NSWindow)
+                        NSFont, NSPopUpButton, NSSlider, NSTextField,
+                        NSWindow)
     from Foundation import NSMakeRect, NSObject, NSTimer, NSRunLoop
 
     e = tray.eng
@@ -253,14 +259,15 @@ def _setup_appkit(tray):
     win.setTitle_("owo-ifier setup")
     win.setDelegate_(ctl)
 
-    def label(x, y, w, text, grey=False, size=13):
+    def label(x, y, w, text, grey=False, size=13, bold=False):
         from AppKit import NSFont
         t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, 18))
         t.setStringValue_(text)
         t.setBezeled_(False)
         t.setDrawsBackground_(False)
         t.setEditable_(False)
-        t.setFont_(NSFont.systemFontOfSize_(size))
+        t.setFont_(NSFont.boldSystemFontOfSize_(size) if bold
+                   else NSFont.systemFontOfSize_(size))
         if grey:
             t.setTextColor_(NSColor.grayColor())
         win.contentView().addSubview_(t)
@@ -277,43 +284,64 @@ def _setup_appkit(tray):
         win.contentView().addSubview_(s)
         return s
 
-    # 1. accessibility status + guide
-    ctl.ax = label(16, H - 36, 280, "accessibility: checking…")
-    nsbtn = NSButton.alloc().initWithFrame_(NSMakeRect(16, H - 64, 200, 26))
+    # headew: titwe + by-winye + github cat (top-wight, whewe it bewongs)
+    label(16, H - 34, 140, "owo-ifier", size=15, bold=True)
+    label(16, H - 56, 160, "by @Jasonilization", grey=True, size=11)
+    from AppKit import NSImage
+    from Foundation import NSData
+    buf = io.BytesIO()
+    git_icon().save(buf, "PNG")
+    ghimg = NSImage.alloc().initWithData_(
+        NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
+    ghimg.setSize_((20, 20))
+    gh = NSButton.alloc().initWithFrame_(NSMakeRect(W - 40, H - 38, 24, 24))
+    gh.setTitle_("")
+    gh.setImage_(ghimg)
+    gh.setImagePosition_(2)
+    gh.setButtonType_(3)
+    gh.setBordered_(False)                   # just the cat — no chip
+    gh.setToolTip_("GitHub — by @Jasonilization")
+    gh.setTarget_(ctl)
+    gh.setAction_("openGitHub_:")
+    win.contentView().addSubview_(gh)
+
+    # 1. accessibiwity status + guide
+    ctl.ax = label(16, H - 96, 280, "accessibility: checking…")
+    nsbtn = NSButton.alloc().initWithFrame_(NSMakeRect(16, H - 124, 200, 26))
     nsbtn.setTitle_("Open System Settings")
-    nsbtn.setButtonType_(3)                  # rounded push
+    nsbtn.setButtonType_(3)
     nsbtn.setBezelStyle_(1)
     nsbtn.setTarget_(ctl)
     nsbtn.setAction_("openSettings_:")
     win.contentView().addSubview_(nsbtn)
 
     # 2. intensity
-    label(16, H - 102, 100, "Intensity")
+    label(16, H - 162, 100, "Intensity")
     levels = NSPopUpButton.alloc().initWithFrame_pullsDown_(
-        NSMakeRect(16, H - 130, 220, 26), False)
+        NSMakeRect(16, H - 190, 220, 26), False)
     levels.addItemsWithTitles_(LEVEL_LABELS)
     levels.selectItemAtIndex_(["owo", "uwu", "uvu"].index(e.level))
     levels.setTarget_(ctl)
     levels.setAction_("levelPopup:")
     win.contentView().addSubview_(levels)
 
-    # 3. percentage sliders
-    label(16, H - 166, 120, "Stutter")
-    ctl.l1 = label(W - 76, H - 166, 60, "%d%%" % (e.stutter * 100))
-    ctl.s1 = slider(H - 194, e.stutter)
+    # 3. pewcentage swidews
+    label(16, H - 226, 120, "Stutter")
+    ctl.l1 = label(W - 76, H - 226, 60, "%d%%" % (e.stutter * 100))
+    ctl.s1 = slider(H - 254, e.stutter)
 
-    label(16, H - 230, 180, "Kaomoji after . ! ? , ;")
-    ctl.l2 = label(W - 76, H - 230, 60, "%d%%" % (e.faces * 100))
-    ctl.s2 = slider(H - 258, e.faces)
+    label(16, H - 290, 180, "Kaomoji after . ! ? , ;")
+    ctl.l2 = label(W - 76, H - 290, 60, "%d%%" % (e.faces * 100))
+    ctl.s2 = slider(H - 318, e.faces)
 
-    # 4. toggles
+    # 4. toggwes
     ctl.checks = []
     for i, (txt, val) in enumerate((
             ("Lowercase everything", e.lower),
             ("Words with digits too", e.allow_digits),
             ("Even inside terminals", e.even_terminals))):
         b = NSButton.alloc().initWithFrame_(
-            NSMakeRect(16, H - 292 - i * 24, W - 32, 20))
+            NSMakeRect(16, H - 352 - i * 24, W - 32, 20))
         b.setTitle_(txt)
         b.setButtonType_(3)
         b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
@@ -322,27 +350,10 @@ def _setup_appkit(tray):
         win.contentView().addSubview_(b)
         ctl.checks.append(b)
 
-    # 5. count + kudos
-    ctl.count = label(16, 64, 220, "%d words uwu'd" % e.count, grey=True)
-    from AppKit import NSImage
-    from Foundation import NSData
-    buf = io.BytesIO()
-    git_icon().save(buf, "PNG")
-    nsimg = NSImage.alloc().initWithData_(
-        NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
-    gh = NSButton.alloc().initWithFrame_(NSMakeRect(16, 26, 26, 26))
-    gh.setTitle_("")
-    gh.setImage_(_nsimage(git_icon(), template=True))   # cat tints pew modye
-    gh.setImagePosition_(2)
-    gh.setButtonType_(3)
-    gh.setBordered_(False)                 # just teh mawk — nyo chip
-    gh.setTarget_(ctl)
-    gh.setAction_("openGitHub_:")
-    win.contentView().addSubview_(gh)
-    label(50, 32, 200, "made by @Jasonilization  ·  report bugs fwom teh menyu",
-          grey=True, size=11)
+    # 5. count
+    ctl.count = label(16, 30, 220, "%d words uwu'd" % e.count, grey=True)
 
-    # live status: accessibility + count, every second (main runloop)
+    # wive status: accessibiwity + count, evewy second (main wunwoop)
     ctl.timer = NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(
         1.0, ctl, "tick:", None, True)
     NSRunLoop.currentRunLoop().addTimer_forMode_(
@@ -350,8 +361,7 @@ def _setup_appkit(tray):
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)
-    if tray is not None:
-        tray._win, tray._ctl = win, ctl
+    tray._win, tray._ctl = win, ctl
 
 
 def _error_window_appkit(tray, err):
@@ -510,7 +520,15 @@ class Tray:
             return
         if sys.platform == "darwin":
             try:
+                if getattr(self, "_win", None):
+                    # awweady open — bwing it to fwont instead of a second window
+                    from AppKit import NSApplication
+                    NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+                    self._win.makeKeyAndOrderFront_(None)
+                    return
                 _setup_appkit(self)       # menu actions run on the main thread
+                from AppKit import NSApplication
+                NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
             except Exception:
                 import traceback
                 err = traceback.format_exc()
@@ -536,8 +554,9 @@ class Tray:
     def _refresh(self):
         if sys.platform == "darwin":
             rebuild_menu(self)
-            self.item.button().setImage_(_nsimage(menubar_icon(self.eng.enabled),
-                                                  template=True))
+            nsimg = _nsimage(menubar_icon(self.eng.enabled), template=True)
+            nsimg.setSize_((36, 14))
+            self.item.button().setImage_(nsimg)
         else:
             self._refresh_pystray()
 
@@ -588,6 +607,10 @@ class Tray:
 
 
 def main():
+    if sys.stdout is None:                   # pyinstaller --windowed: no console
+        sys.stdout = open(os.devnull, "w")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")
     if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     # any CLI flags (--demo, --level, …) delegate to the engine CLI

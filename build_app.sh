@@ -35,8 +35,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleName</key><string>owo-ifier</string>
     <key>CFBundleDisplayName</key><string>owo-ifier</string>
     <key>CFBundleIdentifier</key><string>com.jasonilization.owo-ifier</string>
-    <key>CFBundleVersion</key><string>1.0.1</string>
-    <key>CFBundleShortVersionString</key><string>1.0.1</string>
+    <key>CFBundleVersion</key><string>1.0.3</string>
+    <key>CFBundleShortVersionString</key><string>1.0.3</string>
     <key>CFBundleExecutable</key><string>owo-ifier</string>
     <key>CFBundleIconFile</key><string>owo</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -80,12 +80,12 @@ echo "python: $BEST"
 # webuiwd teh venv if it's missing ow was made wif an owd pytfon
 if [ -x "$PY" ]; then
     V=$("$PY" -c 'import sys; print("%d%02d" % sys.version_info[:2])' 2>/dev/null || echo 0)
-    [ "$V" -lt 310 ] 2>/dev/null && { echo "stawe venv too owd — webuiwding"; rm -rf "$VENV"; }
+    [ "$V" -lt 310 ] 2>/dev/null && { echo "stale venv too old — rebuilding"; rm -rf "$VENV"; }
 fi
 if [ ! -x "$PY" ]; then
     mkdir -p "$(dirname "$VENV")"
     "$BEST" -m venv "$VENV" || {
-        echo "venv cweation faiwed"
+        echo "venv creation failed"
         /usr/bin/osascript -e 'display alert "owo-ifier" message "could not create its python environment." informative text "Try deleting the folder  ~/Library/Application Support/owo-ifier  and opening the app again."' 2>/dev/null
         exit 1
     }
@@ -98,16 +98,16 @@ for i in 1 2 3; do
     if "$PY" -m pip install -q --disable-pip-version-check -r "$RES/requirements.txt"; then
         PIP_OK=1; break
     fi
-    echo "pip attempt $i faiwed — wetrying in 5s"
+    echo "pip attempt $i failed — retrying in 5s"
     sleep 5
 done
 if [ "$PIP_OK" != "1" ]; then
-    echo "pip faiwed 3x — giving up"
+    echo "pip failed 3x — giving up"
     /usr/bin/osascript -e 'display alert "owo-ifier could not download its dependencies" message "The download failed 3 times (network?)." informative text "Check yoww connection and open owo-ifiew again. The wog is at ~/Library/Application Support/owo-ifier/launcher.log"' 2>/dev/null
     exit 1
 fi
 
-echo "stawting owo_tway"
+echo "starting the tray"
 exec "$PY" "$RES/owo_tray.py"
 } >> "$LOG" 2>&1
 SCRIPT

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""owo-ifier native UI: menu bar / tray icon + a closable settings window.
+"""owo-ifier native UI: menu bar / tray icon + a native setup window.
 
-Closing the settings window never stops the rewriter — the tray icon keeps
-running until you pick Quit (or Ctrl+C in the terminal).
-"""
+Closing the setup window never stops the rewriter — the tray icon keeps
+running until you pick Quit (or Ctrl+C in the terminal)."""
 
 import os
 import sys
 import threading
-import time
 
 from owoifier import OwOifier
 
 REPO_URL = "https://github.com/Jasonilization/owo-ifier"
+LEVEL_NAMES = ["owo", "uwu", "uvu"]
+LEVEL_LABELS = ["Owo — light", "Uwu — classic", "Uvu — maximum"]
 
 
 def icon_image(active=True):
@@ -30,9 +30,8 @@ def icon_image(active=True):
 
 
 def git_icon():
-    """The GitHub cat mark for the settings-window kudos button."""
+    """The GitHub cat mark for the setup-window kudos button."""
     from PIL import Image
-    import os
     here = os.path.dirname(os.path.abspath(__file__))
     for p in (os.path.join(here, "showcase", "github-mark.png"),
               os.path.join(here, "github-mark.png")):
@@ -51,6 +50,13 @@ class Tray:
         self.pystray = pystray
         self._tk_open = False
         title = "" if sys.platform == "darwin" else "owo-ifier"
+        if sys.platform == "darwin":
+            # menu-bar-only app: no Dock icon, no app menu row (the venv
+            # python binary runs as a regular app otherwise)
+            from AppKit import (NSApplication,
+                                NSApplicationActivationPolicyAccessory)
+            NSApplication.sharedApplication().setActivationPolicy_(
+                NSApplicationActivationPolicyAccessory)
         self.icon = pystray.Icon(
             "owo-ifier", icon_image(True), title, menu=self._menu())
         eng.on_change = self._refresh
@@ -58,10 +64,10 @@ class Tray:
     def _refresh(self):
         try:
             self.icon.icon = icon_image(self.eng.enabled)
-            self.icon.menu = self._menu()   # rebuild: dynamic count + fresh radios
+            self.icon.menu = self._menu()
             self.icon.update_menu()
         except Exception:
-            pass                            # never let UI sync kill the engine
+            pass
 
     # ---- menu -------------------------------------------------------------
     def _menu(self):
@@ -89,7 +95,7 @@ class Tray:
             P.Menu.SEPARATOR,
             P.MenuItem("Intensity", intensity),
             P.Menu.SEPARATOR,
-            P.MenuItem("Custom percentages…", lambda icon, item: self.open_settings()),
+            P.MenuItem("Setup & permissions…", lambda icon, item: self.open_settings()),
             P.Menu.SEPARATOR,
             P.MenuItem("Quit", lambda icon, item: self.quit()),
         )
@@ -102,26 +108,27 @@ class Tray:
         self.eng.stop()
         self.icon.stop()
 
-    # ---- settings window --------------------------------------------------
+    # ---- setup window -----------------------------------------------------
     def open_settings(self):
         if self._tk_open:
             return
         if sys.platform == "darwin":
             try:
-                self._settings_appkit()      # pystray handlers run on the main thread
+                self._setup_appkit()      # pystray handlers run on the main thread
             except Exception:
                 import traceback
-                traceback.print_exc()        # pystray would swallow this
+                traceback.print_exc()     # pystray would swallow this
         else:
             import threading
             self._tk_open = True
             threading.Thread(target=self._settings_tk, daemon=True).start()
 
-    def _settings_appkit(self):
+    def _setup_appkit(self):
         import objc
-        from AppKit import (NSApplication, NSButton, NSColor, NSControlStateValueOff,
-                            NSControlStateValueOn, NSSlider, NSTextField, NSWindow)
-        from Foundation import NSMakeRect, NSObject
+        from AppKit import (NSApplication, NSButton, NSColor,
+                            NSControlStateValueOff, NSControlStateValueOn,
+                            NSPopUpButton, NSSlider, NSTextField, NSWindow)
+        from Foundation import NSMakeRect, NSObject, NSTimer, NSRunLoop
 
         e = self.eng
 
@@ -129,7 +136,26 @@ class Tray:
             def initWithEngine_(self, engine):
                 self = objc.super(Ctl, self).init()
                 self.eng = engine
+                self.restarted = False
                 return self
+
+            def tick_(self, timer):
+                g = self.ax_ok()
+                self.ax.setStringValue_(
+                    "accessibility: ready — type anywhere"
+                    if g else "accessibility: not granted (typing stays plain)")
+                if g and not self.restarted:
+                    self.restarted = True
+                    self.eng.stop()
+                    self.eng.start()      # new tap, now trusted
+                self.count.setStringValue_("%d words uwu'd" % self.eng.count)
+
+            def ax_ok(self):
+                try:
+                    from ApplicationServices import AXIsProcessTrusted
+                    return bool(AXIsProcessTrusted())
+                except Exception:
+                    return True
 
             def slider_(self, sender):
                 v = sender.doubleValue() / 100.0
@@ -142,19 +168,31 @@ class Tray:
                 setattr(self.eng, attrs[self.checks.index(sender)],
                         sender.state() == NSControlStateValueOn)
 
+            def levelPopup_(self, sender):
+                self.eng.set_level(LEVEL_NAMES[sender.indexOfSelectedItem()])
+
+            def openSettings_(self, sender):
+                import subprocess
+                subprocess.Popen(["open", "x-apple.systempreferences:"
+                                  "com.apple.preference.security?"
+                                  "Privacy_Accessibility"])
+
             def openGitHub_(self, sender):
                 import webbrowser
                 webbrowser.open(REPO_URL)
 
             def windowWillClose_(self, n):
+                open(os.path.expanduser(
+                    "~/Library/Application Support/owo-ifier/.setup-done"),
+                    "w").close()
                 self.on_close()
 
         ctl = Ctl.alloc().initWithEngine_(e)
         ctl.on_close = self._refresh
-        W, H = 300, 360
+        W, H = 320, 430
         win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, W, H), 3, 2, 0)          # titled | closable
-        win.setTitle_("owo-ifier settings")
+        win.setTitle_("owo-ifier setup")
         win.setDelegate_(ctl)
 
         def label(x, y, w, text, grey=False):
@@ -169,7 +207,7 @@ class Tray:
             return t
 
         def slider(y, val):
-            s = NSSlider.alloc().initWithFrame_(NSMakeRect(20, y, W - 40, 24))
+            s = NSSlider.alloc().initWithFrame_(NSMakeRect(16, y, W - 32, 24))
             s.setMinValue_(0)
             s.setMaxValue_(100)
             s.setContinuous_(True)
@@ -179,20 +217,43 @@ class Tray:
             win.contentView().addSubview_(s)
             return s
 
-        label(20, H - 40, 120, "Stutter")
-        ctl.l1 = label(W - 80, H - 40, 60, "%d%%" % (e.stutter * 100))
-        ctl.s1 = slider(H - 68, e.stutter)
+        # 1. accessibility status + guide
+        ctl.ax = label(16, H - 36, 280, "accessibility: checking…")
+        nsbtn = NSButton.alloc().initWithFrame_(NSMakeRect(16, H - 64, 200, 26))
+        nsbtn.setTitle_("Open System Settings")
+        nsbtn.setButtonType_(1)
+        nsbtn.setBezelStyle_(1)
+        nsbtn.setTarget_(ctl)
+        nsbtn.setAction_("openSettings:")
+        win.contentView().addSubview_(nsbtn)
 
-        label(20, H - 104, 160, "Kaomoji after . ! ? , ;")
-        ctl.l2 = label(W - 80, H - 104, 60, "%d%%" % (e.faces * 100))
-        ctl.s2 = slider(H - 132, e.faces)
+        # 2. intensity
+        label(16, H - 102, 100, "Intensity")
+        levels = NSPopUpButton.alloc().initWithFrame_pullsDown_(
+            NSMakeRect(16, H - 130, 220, 26), False)
+        levels.addItemsWithTitles_(LEVEL_LABELS)
+        levels.selectItemAtIndex_(["owo", "uwu", "uvu"].index(e.level))
+        levels.setTarget_(ctl)
+        levels.setAction_("levelPopup:")
+        win.contentView().addSubview_(levels)
 
+        # 3. percentage sliders
+        label(16, H - 166, 120, "Stutter")
+        ctl.l1 = label(W - 76, H - 166, 60, "%d%%" % (e.stutter * 100))
+        ctl.s1 = slider(H - 194, e.stutter)
+
+        label(16, H - 230, 180, "Kaomoji after . ! ? , ;")
+        ctl.l2 = label(W - 76, H - 230, 60, "%d%%" % (e.faces * 100))
+        ctl.s2 = slider(H - 258, e.faces)
+
+        # 4. toggles
         ctl.checks = []
         for i, (txt, val) in enumerate((
                 ("Lowercase everything", e.lower),
                 ("Words with digits too", e.allow_digits),
                 ("Even inside terminals", e.even_terminals))):
-            b = NSButton.alloc().initWithFrame_(NSMakeRect(20, H - 168 - i * 26, W - 40, 20))
+            b = NSButton.alloc().initWithFrame_(
+                NSMakeRect(16, H - 292 - i * 24, W - 32, 20))
             b.setTitle_(txt)
             b.setButtonType_(3)              # switch/checkbox
             b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
@@ -201,7 +262,8 @@ class Tray:
             win.contentView().addSubview_(b)
             ctl.checks.append(b)
 
-        # kudos where kudos are due — small git-icon button with the name
+        # 5. count + kudos
+        ctl.count = label(16, 44, 220, "%d words uwu'd" % e.count, grey=True)
         from AppKit import NSImage
         from Foundation import NSData
         import io
@@ -209,7 +271,7 @@ class Tray:
         git_icon().save(buf, "PNG")
         nsimg = NSImage.alloc().initWithData_(
             NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
-        gh = NSButton.alloc().initWithFrame_(NSMakeRect(20, 60, 172, 24))
+        gh = NSButton.alloc().initWithFrame_(NSMakeRect(16, 12, 172, 24))
         gh.setTitle_(" @Jasonilization")
         gh.setImage_(nsimg)
         gh.setImagePosition_(2)              # image left of the title
@@ -218,8 +280,12 @@ class Tray:
         gh.setTarget_(ctl)
         gh.setAction_("openGitHub:")
         win.contentView().addSubview_(gh)
-        label(20, 34, W - 40, "Closing this window keeps owo-ifier running.", grey=True)
-        label(20, 16, W - 40, "Ctrl+Alt+O pauses anywhere.", grey=True)
+
+        # live status: accessibility + count, every second (main runloop)
+        ctl.timer = NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(
+            1.0, ctl, "tick:", None, True)
+        NSRunLoop.currentRunLoop().addTimer_forMode_(
+            ctl.timer, "NSDefaultRunLoopMode")
 
         NSApplication.sharedApplication()
         win.makeKeyAndOrderFront_(None)
@@ -237,7 +303,7 @@ class Tray:
             return
         e = self.eng
         root = tk.Tk()
-        root.title("owo-ifier settings")
+        root.title("owo-ifier setup")
         root.resizable(False, False)
         frm = ttk.Frame(root, padding=16)
         frm.grid()
@@ -267,7 +333,7 @@ class Tray:
         foot.grid(row=7, column=0, columnspan=2, sticky="we", pady=(12, 0))
         ttk.Label(foot, text="made by @Jasonilization",
                   foreground="#777").pack(side="left")
-        ttk.Button(foot, text="★ GitHub", width=9,
+        ttk.Button(foot, text="GitHub", width=9,
                    command=lambda: __import__("webbrowser").open(REPO_URL)
                    ).pack(side="right")
         ttk.Label(frm, foreground="#777", wraplength=280, justify="left", text=(
@@ -282,55 +348,10 @@ class Tray:
             self._refresh()
 
 
-def _welcome_if_needed(eng):
-    """fiwst wun: wewcome diawog + guidew guiwt accessibiwity (macos).
-    wuns in a daemon thwead so teh tway menyu stays awive. nags once
-    (mawkew fiwe); auto-detects teh gwant and westawts teh wistenyew —
-    a tap cweated untwusted weceives nyo events evun aftew teh tick."""
-    if sys.platform != "darwin":
-        return
-    marker = os.path.expanduser(
-        "~/Library/Application Support/owo-ifier/.welcome-done")
-    if os.path.exists(marker):
-        return
-    try:
-        from ApplicationServices import AXIsProcessTrusted
-        trusted = bool(AXIsProcessTrusted())
-    except Exception:
-        return  # can't teww — don't nyag
-    if trusted:
-        open(marker, "w").close()
-        return
-    import subprocess as sp
-    sp.run(["osascript", "-e",
-            'display dialog "hi! owo-ifiew wewwites yoww typing evewywhewe — '
-            'fow that it nyeeds ONE pewmission (accessibiwity)." '
-            'with title "wewcome to owo-ifiew" '
-            'buttons {"open settings", "maybe watew"} default button 1 '
-            'with icon note'])
-    sp.Popen(["open", "x-apple.systempreferences:"
-                       "com.apple.preference.security?Privacy_Accessibility"])
-    for _ in range(45):                      # up to 90s, checking evewy 2s
-        time.sleep(2)
-        try:
-            from ApplicationServices import AXIsProcessTrusted as ax
-            if ax():
-                eng.stop()
-                eng.start()                  # nyew tap, nyow twusted
-                sp.run(["osascript", "-e",
-                        'display notification "wistenyew is watching. '
-                        'type something owo" with title "owo-ifiew"'])
-                break
-        except Exception:
-            pass
-    open(marker, "w").close()
-    eng.fire_change()
-
-
 def main():
     if hasattr(sys.stdout, "reconfigure"):  # windows consoles are cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    # any CLI flags (--demo, --level, …) delegate to teh engine cli
+    # any CLI flags (--demo, --level, …) delegate to the engine CLI
     if len(sys.argv) > 1:
         from owoifier import main as engine_main
         engine_main()
@@ -350,34 +371,15 @@ def main():
         print("could not start the keyboard listener:", ex)
         if sys.platform == "darwin":
             print("macOS needs permission: System Settings > Privacy & Security")
-            print("> Accessibility > add (and tick) your terminal or Python.")
+            print("> Accessibility > add (and tick) owo-ifier itself.")
         sys.exit(1)
-    # fiwst-wun wewcome + accessibiwity guiduw (daemon thwead: nevew bwocks
-    # teh tway menyu)
-    threading.Thread(target=_welcome_if_needed, args=(eng,), daemon=True).start()
-    if sys.platform == "darwin":
-        # teh tway wuns even without accessibiwity — teh wistenyew just
-        # gets nyo events, which weads wike "app is bwoken". guid teh
-        # usew thewe the mwoment it matews.
-        import subprocess as sp
-        try:
-            from ApplicationServices import AXIsProcessTrusted
-            if not AXIsProcessTrusted():
-                sp.Popen(["osascript", "-e", 'display alert "owo-ifiew nyeeds one pewmission" '
-                         'message "typying wooks unchanjed untiw accessibiwity is gwanted to teh app itsewf." '
-                         'informative text "system settings → pwivacy & secuwity → accessibiwity → '
-                         'enyabwe owo-ifiew in teh wist, then quit + weopen teh app. o.O"'])
-                sp.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
-        except Exception:
-            pass
+    # first run: open the setup window (permission guide lives there)
+    marker = os.path.expanduser(
+        "~/Library/Application Support/owo-ifier/.setup-done")
+    if not os.path.exists(marker):
+        tray.open_settings()
     print("owo-ifier running — look for the owo icon in your %s." % {
         "darwin": "menu bar", "win32": "system tray"}.get(sys.platform, "tray"))
-    if sys.platform.startswith("linux"):
-        import shutil
-        if not shutil.which("xdotool"):
-            print("warning: xdotool not found — the terminal-skip can't see the")
-            print("focused app, so rewrites are disabled for safety.")
-            print("install it with:  sudo apt install xdotool")
     print("Ctrl+Alt+O pauses anywhere. Ctrl+C here also quits.")
     try:
         tray.icon.run()

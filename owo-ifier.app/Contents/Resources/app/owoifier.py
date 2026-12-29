@@ -16,6 +16,7 @@ Safety model:
 """
 
 import argparse
+import os
 import queue
 import random
 import re
@@ -23,6 +24,13 @@ import sys
 import threading
 import time
 from collections import deque
+
+OWO_DEBUG = bool(os.environ.get("OWO_DEBUG"))
+
+
+def _dbg(msg):
+    if OWO_DEBUG:
+        print("[owo] %s" % msg, file=sys.stderr, flush=True)
 
 # ---------------------------------------------------------------- transform
 # The canonical owoify-js ruleset (mohan-cao), the original behind 12 ports,
@@ -339,6 +347,8 @@ class OwOifier:
         name = getattr(key, "name", None)
         char = getattr(key, "char", None)
         now = time.time()
+        _dbg("key: name=%r char=%r mods=%s echo=%d" % (
+            name, char, sorted(self.mods), len(self._echo_q)))
 
         # our listener hears our own injected events. match them against the
         # exact sequence we sent: a match is consumed as echo, a mismatch is
@@ -355,7 +365,18 @@ class OwOifier:
                     if head == "\b":
                         self._echo_q.popleft()
                         return
+                elif name == "space" and head == " ":
+                    self._echo_q.popleft()
+                    return
+                elif name == "tab" and head == "\t":
+                    self._echo_q.popleft()
+                    return
                 elif char is not None and char == head:
+                    self._echo_q.popleft()
+                    return
+                elif char is None and name is None and head != "\b":
+                    # py3.13 + pyobjc 13: injected unicode chars echo back
+                    # as name=None char=None — consume positionally
                     self._echo_q.popleft()
                     return
                 # fall through: real keystroke, queue keeps matching
@@ -428,6 +449,7 @@ class OwOifier:
         word = "".join(self.buf)
         self.buf.clear()
         prev, self.last_term = self.last_term, term
+        _dbg("terminator %r word=%r prev=%r" % (term, word, prev))
         if not self.enabled:
             return
         if not word:

@@ -495,6 +495,8 @@ class OwOifier:
         try:
             self.rewrite(word, out, erase_extra=1)
             self.count += 1
+            # NOTE: no fire_change here — it fired at typing speed and the
+            # per-word menu rebuild crashed the status item (swift segfault)
         except Exception:
             self.flush()
 

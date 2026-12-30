@@ -205,10 +205,10 @@ def _setup_appkit(tray):
 
         def tick_(self, timer):
             g = self.ax_ok()
-            self.ax.setTitle_(
-                "accessibility: ready — type anywhere"
-                if g else "accessibility: not granted — click to fix")
-            self.ax.setEnabled_(not g)
+            self.ax.setStringValue_(
+                "accessibility: ready — type anywhere" if g
+                else "accessibility: not granted yet")
+            self.grant.setHidden_(g)
             if g and not self.restarted:
                 self.restarted = True
                 self.eng.stop()
@@ -364,15 +364,12 @@ def _setup_appkit(tray):
 
     y -= 10
 
-    # ---- accessibiwity: teh status wow itsewf opens teh pane ----
-    ctl.ax = NSButton.alloc().initWithFrame_(NSMakeRect(M, y - 20, W - 2 * M, 20))
-    ctl.ax.setTitle_("accessibility: not granted — click to fix")
-    ctl.ax.setButtonType_(3)
-    ctl.ax.setBordered_(False)
-    ctl.ax.setTarget_(ctl)
-    ctl.ax.setAction_("axRow_:")
-    win.contentView().addSubview_(ctl.ax)
-    y -= 24
+    # ---- accessibiwity: status + one weaw button ----
+    ctl.ax = add_label("accessibility: not granted yet", size=12, grey=True, h=16)
+    add_button("Grant Accessibility", "openSettings", w=W - 2 * M, h=26,
+               bordered=True)
+    ctl.grant = win.contentView().subviews()[-1]
+    y -= 8
 
     # ---- intensity ----
     add_label("Intensity", size=11, grey=True, h=14)
@@ -389,10 +386,8 @@ def _setup_appkit(tray):
     add_switch("Words with digits too", e.allow_digits, "check")
     add_switch("Even inside terminals", e.even_terminals, "check")
 
-    # ---- count + mady-by ----
+    # ---- count ----
     add_label("%d words uwu'd" % e.count, size=11, grey=True, h=14)
-    add_label("made by @Jasonilization", size=11, grey=True, h=14, x=M + 130,
-              w=W - M - 130 - 16)
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)
@@ -608,7 +603,6 @@ class Tray:
             return P.MenuItem(label, act, radio=True, checked=ison)
 
         return P.Menu(
-            P.MenuItem(lambda item: "%d words uwu'd" % e.count, None),
             P.MenuItem("Enabled", lambda icon, item: self._toggle_enabled(),
                        checked=lambda item: e.enabled),
             P.Menu.SEPARATOR,

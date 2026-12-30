@@ -205,10 +205,10 @@ def _setup_appkit(tray):
 
         def tick_(self, timer):
             g = self.ax_ok()
-            self.ax.setStringValue_(
-                "accessibility: ready — type anywhere" if g
-                else "accessibility: not granted yet")
-            self.grant.setHidden_(g)
+            self.ax.setTitle_(
+                "accessibility: ready — type anywhere"
+                if g else "accessibility: not granted — click to fix")
+            self.ax.setEnabled_(not g)
             if g and not self.restarted:
                 self.restarted = True
                 self.eng.stop()
@@ -253,20 +253,18 @@ def _setup_appkit(tray):
 
     ctl = Ctl.alloc().initWithEngine_(e)
 
-    W, M = 320, 16
-    H = 304          # top inset 24 + teh wayout bewow + bottom 16
+    W = 320
+    H = 440
+    M = 16
 
     win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
         NSMakeRect(0, 0, W, H), 3, 2, 0)          # titled | closable
     win.setTitle_("owo-ifier setup")
     win.setDelegate_(ctl)
 
-    y = H - 24          # top of teh nyext ewement (cuwsow wuns downwawd)
-
-    def add_label(text, size=13, grey=False, bold=False, h=18, x=M, w=W - 2 * M):
-        nonlocal y
+    def label(x, y, w, h, text, size=13, grey=False, bold=False):
         from AppKit import NSFont
-        t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y - h, w, h))
+        t = NSTextField.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
         t.setStringValue_(text)
         t.setBezeled_(False)
         t.setDrawsBackground_(False)
@@ -276,31 +274,26 @@ def _setup_appkit(tray):
         if grey:
             t.setTextColor_(NSColor.grayColor())
         win.contentView().addSubview_(t)
-        y -= h
+        return t
 
-    def add_button(title, action, w, h=20, x=M, bordered=True, grey=False):
-        nonlocal y
-        from AppKit import NSButton
-        b = NSButton.alloc().initWithFrame_(NSMakeRect(x, y - h, w, h))
+    def button(x, y, w, h, title, action, bordered=True):
+        from AppKit import NSFont
+        b = NSButton.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
         b.setTitle_(title)
         b.setButtonType_(3)
         if bordered:
             b.setBezelStyle_(1)
         else:
             b.setBordered_(False)
-            from AppKit import NSColor, NSFont
             b.setFont_(NSFont.systemFontOfSize_(12))
-            if grey:
-                b.setContentTintColor_(NSColor.grayColor())
         b.setTarget_(ctl)
         b.setAction_(action + ":")
         win.contentView().addSubview_(b)
-        y -= h
+        return b
 
-    def add_slider(val, action, h=24):
-        nonlocal y
+    def slider(x, y, w, h, val, action):
         from AppKit import NSSlider
-        s = NSSlider.alloc().initWithFrame_(NSMakeRect(M, y - h, W - 2 * M, h))
+        s = NSSlider.alloc().initWithFrame_(NSMakeRect(x, y, w, h))
         s.setMinValue_(0)
         s.setMaxValue_(100)
         s.setContinuous_(True)
@@ -308,86 +301,84 @@ def _setup_appkit(tray):
         s.setTarget_(ctl)
         s.setAction_(action + ":")
         win.contentView().addSubview_(s)
-        y -= h
+        return s
 
-    def add_popup():
-        nonlocal y
+    def popup(x, y, w, h):
         from AppKit import NSPopUpButton
         p = NSPopUpButton.alloc().initWithFrame_pullsDown_(
-            NSMakeRect(M, y - 26, W - 2 * M, 26), False)
+            NSMakeRect(x, y, w, h), False)
         p.addItemsWithTitles_(LEVEL_LABELS)
         p.selectItemAtIndex_(["owo", "uwu", "uvu"].index(e.level))
         p.setTarget_(ctl)
         p.setAction_("levelPopup:")
         win.contentView().addSubview_(p)
-        y -= 26
+        return p
 
-    def add_switch(title, val, action):
-        nonlocal y
-        from AppKit import NSButton, NSControlStateValueOn, \
-            NSControlStateValueOff
-        b = NSButton.alloc().initWithFrame_(NSMakeRect(M, y - 20, W - 2 * M, 20))
-        b.setTitle_(title)
-        b.setButtonType_(3)                  # switch
-        b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
-        b.setTarget_(ctl)
-        b.setAction_(action + ":")
-        win.contentView().addSubview_(b)
-        y -= 20
+    # ---- headew ----
+    label(M, H - 30, 140, 20, "owo-ifier", size=15, bold=True)
+    from AppKit import NSImage
+    from Foundation import NSData
+    import io
+    buf = io.BytesIO()
+    git_icon().save(buf, "PNG")
+    catimg = NSImage.alloc().initWithData_(
+        NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
+    catimg.setSize_((20, 20))
+    catimg.setTemplate_(True)
+    cat = NSButton.alloc().initWithFrame_(NSMakeRect(W - 40, H - 30, 22, 22))
+    cat.setTitle_("")
+    cat.setImage_(catimg)
+    cat.setImagePosition_(2)
+    cat.setButtonType_(3)
+    cat.setBordered_(False)
+    cat.setToolTip_("GitHub — by @Jasonilization")
+    cat.setTarget_(ctl)
+    cat.setAction_("openGitHub_:")
+    win.contentView().addSubview_(cat)
+    label(M, H - 50, W - 2 * M, 14,
+          "system-wide uwu · by @Jasonilization", size=11, grey=True)
 
-    def add_github_cat():
-        nonlocal y
-        from AppKit import NSButton, NSImage
-        from Foundation import NSData
-        import io
-        buf = io.BytesIO()
-        git_icon().save(buf, "PNG")
-        nsimg = NSImage.alloc().initWithData_(
-            NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue())))
-        nsimg.setSize_((20, 20))
-        nsimg.setTemplate_(True)
-        b = NSButton.alloc().initWithFrame_(NSMakeRect(W - 40, y - 22, 22, 22))
-        b.setTitle_("")
-        b.setImage_(nsimg)
-        b.setImagePosition_(2)
-        b.setButtonType_(3)
-        b.setBordered_(False)
-        b.setToolTip_("GitHub — by @Jasonilization")
-        b.setTarget_(ctl)
-        b.setAction_("openGitHub_:")
-        win.contentView().addSubview_(b)
-
-    # ---- headew (cat sits top-wight, awignyd wif teh titwe) ----
-    add_label("owo-ifier", size=15, bold=True, h=20)
-    add_github_cat()
-    add_label("by @Jasonilization", size=11, grey=True, h=14)
-
-    y -= 10
-
-    # ---- accessibiwity: status + one weaw button ----
-    ctl.ax = add_label("accessibility: not granted yet", size=12, grey=True, h=16)
-    add_button("Grant Accessibility", "openSettings", w=W - 2 * M, h=26,
-               bordered=True)
-    ctl.grant = win.contentView().subviews()[-1]
-    y -= 8
+    # ---- accessibiwity (teh one pewmission that mattews) ----
+    ctl.ax = NSButton.alloc().initWithFrame_(NSMakeRect(M, H - 96, W - 2 * M, 20))
+    ctl.ax.setTitle_("accessibility: not granted — click to fix")
+    ctl.ax.setButtonType_(3)
+    ctl.ax.setBordered_(False)
+    ctl.ax.setFont_(NSFont.systemFontOfSize_(12))
+    ctl.ax.setTarget_(ctl)
+    ctl.ax.setAction_("axRow_:")
+    win.contentView().addSubview_(ctl.ax)
 
     # ---- intensity ----
-    add_label("Intensity", size=11, grey=True, h=14)
-    add_popup()
+    label(M, H - 132, 100, 14, "Intensity", size=11, grey=True)
+    popup(M, H - 158, W - 2 * M, 26)
 
     # ---- swidews ----
-    add_label("Stutter", size=11, grey=True, h=14)
-    add_slider(e.stutter, "slider")
-    add_label("Kaomoji after . ! ? , ;", size=11, grey=True, h=14)
-    add_slider(e.faces, "slider")
+    label(M, H - 192, 100, 14, "Stutter", size=11, grey=True)
+    slider(M, H - 218, W - 2 * M, 24, e.stutter, "slider")
+    label(M, H - 256, 180, 14, "Kaomoji after . ! ? , ;", size=11, grey=True)
+    slider(M, H - 282, W - 2 * M, 24, e.faces, "slider")
 
     # ---- toggwes ----
-    add_switch("Lowercase everything", e.lower, "check")
-    add_switch("Words with digits too", e.allow_digits, "check")
-    add_switch("Even inside terminals", e.even_terminals, "check")
+    ctl.checks = []
+    for i, (txt, val) in enumerate((
+            ("Lowercase everything", e.lower),
+            ("Words with digits too", e.allow_digits),
+            ("Even inside terminals", e.even_terminals))):
+        b = NSButton.alloc().initWithFrame_(
+            NSMakeRect(M, H - 316 - i * 24, W - 2 * M, 20))
+        b.setTitle_(txt)
+        b.setButtonType_(3)
+        b.setState_(NSControlStateValueOn if val else NSControlStateValueOff)
+        b.setTarget_(ctl)
+        b.setAction_("check:")
+        win.contentView().addSubview_(b)
+        ctl.checks.append(b)
 
-    # ---- count ----
-    add_label("%d words uwu'd" % e.count, size=11, grey=True, h=14)
+    # ---- count + kudos ----
+    ctl.count = label(M, H - 408, 200, 14,
+                      "%d words uwu'd" % e.count, size=11, grey=True)
+    label(M, 30, W - 2 * M, 14,
+          "closing this window keeps owo-ifier running", size=11, grey=True)
 
     NSApplication.sharedApplication()
     win.makeKeyAndOrderFront_(None)

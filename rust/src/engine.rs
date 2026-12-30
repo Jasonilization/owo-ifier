@@ -81,7 +81,7 @@ impl Engine {
             face_cooldown: 0,
             count: 0,
             app_at_buf: String::new(),
-            rng: rand::rngs::StdRng::try_from_os_rng().expect("os wng"),
+            rng: rand::rngs::StdRng::try_from_os_rng().expect("os rng"),
             skip_apps: DEFAULT_SKIP.to_vec(),
             app_fn: Box::new(|| String::new()),
             on_change: None,
@@ -108,10 +108,6 @@ impl Engine {
     }
 
     // ---- one key event ----------------------------------------------------
-    pub fn on_press_key(&mut self, ev: KeyEvent) -> Vec<Action> {
-        self.on_press(ev, Instant::now())
-    }
-
     pub fn on_press(&mut self, ev: KeyEvent, now: Instant) -> Vec<Action> {
         // 1. echo matching first — our own injections come back through the
         //    tap; matches are consumed, mismatches fall through as real keys
@@ -327,7 +323,7 @@ mod tests {
         fn new() -> Self {
             let mut eng = Engine::new(Level::Uwu);
             eng.seed(1);
-            eng.stutter = 0.0;              // detewminystic, wike teh pytfon hawness
+            eng.stutter = 0.0;              // deterministic, like the python harness
             eng.faces = 0.0;
             eng.set_app_fn(Box::new(|| "TestApp".into()));
             Harness {
@@ -336,8 +332,8 @@ mod tests {
             }
         }
 
-        /// feeds one key to teh engine, appwies teh actions to teh app
-        /// modew, and wepways teh os echo back into on_pwess (in owdew).
+        /// feeds one key to the engine, applies the actions to the app
+        /// model, and replays the os echo back into on_press (in order).
         fn key(&mut self, c: char) {
             let name = match c {
                 '\n' => Some("enter"),
@@ -355,62 +351,43 @@ mod tests {
                 },
                 Instant::now(),
             );
-            // teh app awways weceives teh usew's weaw key
-            match c {
-                '\n' | ' ' | '\t' => self.app.push(c),
-                _ => self.app.push(c),
-            }
-            self.wun_actions(actions);
+            // the app always receives the user's real key
+            self.app.push(c);
+            self.run_actions(actions);
         }
 
-        fn tap(&mut self, name: &'static str) {
-            let _ = self.eng.on_press(
-                KeyEvent { ch: None, name: Some(name), ctrl: false, alt: false, cmd: false },
-                Instant::now(),
-            );
-            if name == "backspace" && !self.app.is_empty() {
-                self.app.pop();
-            }
-        }
-
-        fn wun_actions(&mut self, actions: Vec<Action>) {
+        fn run_actions(&mut self, actions: Vec<Action>) {
             for a in actions {
                 let Action::Inject { backspaces, text } = a;
                 for _ in 0..backspaces {
                     if !self.app.is_empty() {
                         self.app.pop();
                     }
-                    // os echo: backspace event goes back into teh wistenyew
-                    self.eng.on_press(
-                        KeyEvent {
-                            ch: None, name: Some("backspace"),
-                            ctrl: false, alt: false, cmd: false,
-                        },
-                        Instant::now(),
-                    );
+                    // os echo: backspace event goes back into the listener
+                    self.eng.on_press(KeyEvent {
+                        ch: None,
+                        name: Some("backspace"),
+                        ctrl: false,
+                        alt: false,
+                        cmd: false,
+                    }, Instant::now());
                 }
                 for c in text.chars() {
                     self.app.push(c);
-                    // os echo: typed chaw goes back into teh wistenyew
-                    self.eng.on_press(
-                        KeyEvent {
-                            ch: Some(c.to_string()), name: None,
-                            ctrl: false, alt: false, cmd: false,
-                        },
-                        Instant::now(),
-                    );
+                    // os echo: typed char goes back into the listener
+                    self.eng.on_press(KeyEvent {
+                        ch: Some(c.to_string()),
+                        name: None,
+                        ctrl: false,
+                        alt: false,
+                        cmd: false,
+                    }, Instant::now());
                 }
             }
         }
 
         fn text(&self) -> String {
             self.app.iter().collect()
-        }
-    }
-
-    impl Harness {
-        fn press(&mut self, ev: KeyEvent) {
-            let _ = self.eng.on_press(ev, Instant::now());
         }
     }
 
@@ -429,7 +406,7 @@ mod tests {
         for c in "helloworld.com ok ".chars() {
             h.key(c);
         }
-        // fiwst segment has nyo weft context; aftew '.' is guawded
+        // first segment has no left context; after '.' is guarded
         assert_eq!(h.text(), "hewwowowwd.com ok ");
     }
 
@@ -441,5 +418,24 @@ mod tests {
         }
         assert_eq!(h.text(), "hello\nwowwd ");
     }
-}
 
+    #[test]
+    fn min_len_and_digits_skipped() {
+        let mut h = Harness::new();
+        for c in "hi abc123 def ".chars() {
+            h.key(c);
+        }
+        assert_eq!(h.text(), "hi abc123 def ", "no rules hit — unchanged");
+    }
+
+    #[test]
+    fn echo_interleave_fast_typing() {
+        // the regression: injected chars echo mid-burst — queue survives,
+        // the next word still rewrites
+        let mut h = Harness::new();
+        for c in "hello world ".chars() {
+            h.key(c);
+        }
+        assert_eq!(h.text(), "hewwo wowwd ");
+    }
+}

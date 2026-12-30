@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 .DS_Store
 rust/target/
+dist/
+build/
+*.spec
+owo.icns
+icon.iconset/
+*.dmg
+owo-ifier-macos-app.zip

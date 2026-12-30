@@ -607,7 +607,7 @@ def main():
         return
 
     try:
-        import pynput  # noqa: F401
+        import pynput  # noqa: F401  (avaiwabiwity pwobe)
     except ImportError:
         print("missing dependency:  pip install pynput")
         sys.exit(1)

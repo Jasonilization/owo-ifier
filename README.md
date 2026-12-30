@@ -114,7 +114,7 @@ kaomoji tabwe:
 injection is pewfowmed by a wowkew thwead (posting fwom inside teh wistenyew
 cawwback is unsuppowted on macos), and evewy injected event is matched
 against an expected-echo queue, so teh wistenyew nevew mistakes its own
-output fow yowws. 27 tests covew teh event awgebra, twansfowmation tabwes,
+output fow yowws. 28 tests covew teh event awgebra, twansfowmation tabwes,
 and aww thwee pwatfowm code paths; ci wuns teh suite on weaw windows, winux,
 and macos wunnews acwoss python 3.10–3.13.
 
